@@ -6,7 +6,6 @@ on:
       - aera-16.0
     paths-ignore:
       - ".github/workflows/**"
-      - "tools/publish_aera_gitee_branch.sh"
       - "tools/patch_aera_integrations.py"
       - "tools/prepare_aera_gitee_recovery_assets.py"
   workflow_dispatch:
@@ -44,8 +43,7 @@ jobs:
 
       - name: Free runner disk space
         run: |
-          sudo rm -rf /usr/local/lib/android/sdk /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift
-          df -h /
+          bash "$GITHUB_WORKSPACE/tools/prepare_runner_space.sh"
 
       - name: Install build dependencies
         run: |
@@ -182,13 +180,13 @@ jobs:
           source build/envsetup.sh
           lunch twrp_infiniti-bp2a-eng
 
-          mka adbd curl recoveryimage &
+          m -j2 adbd curl recoveryimage &
           build_pid=$!
           while kill -0 "$build_pid" 2>/dev/null; do
             sleep 60
             if kill -0 "$build_pid" 2>/dev/null; then
               echo "AERA recovery build is still active at $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-              ps -eo pid,ppid,stat,etime,%cpu,%mem,rss,comm --sort=-%cpu | head -n 12
+              ps -eo pid,ppid,stat,etime,%cpu,%mem,rss,comm --sort=-%cpu | head -n 12 || true
               free -h
               df -h "$AERA_ROOT"
             fi
@@ -257,72 +255,15 @@ jobs:
 
       - name: Create AERA update catalogs
         run: |
-          python3 - "$RUNNER_TEMP/aera-infiniti-release" \
-            "$GITHUB_REPOSITORY" "$GITEE_REPOSITORY" \
-            "$GITHUB_RUN_NUMBER" "${GITHUB_SHA:0:8}" <<'PY'
-          from pathlib import Path
-          import hashlib
-          import json
-          import sys
-          import zipfile
-
-          release_dir = Path(sys.argv[1])
-          repository = sys.argv[2]
-          gitee_repository = sys.argv[3]
-          release_tag = f"AERA-17.0-{sys.argv[4]}-{sys.argv[5]}"
-          filename = "AERA-infiniti-aera-17.0-recovery.zip"
-          package = release_dir / filename
-
-
-
-          with zipfile.ZipFile(package) as archive:
-              properties = dict(
-                  line.split("=", 1)
-                  for line in archive.read("META-INF/debug/default.prop").decode().splitlines()
-                  if "=" in line and not line.startswith("#")
-              )
-          build_time = int(properties.get(
-              "ro.build.date.utc_aera", properties.get("ro.build.date.utc", "0")))
-          if build_time <= 0:
-              raise SystemExit("The installer is missing its recovery build timestamp")
-          entry = {
-              "version": "R1.0",
-              "build_type": "Beta",
-              "build_time": build_time,
-              "filename": filename,
-              "size": package.stat().st_size,
-              "sha256": hashlib.sha256(package.read_bytes()).hexdigest(),
-              "ota_url": f"https://gitee.com/{gitee_repository}/releases/download/{release_tag}/{filename}",
-              "fallback_url": f"https://github.com/{repository}/releases/download/{release_tag}/{filename}",
-              "changelog": [
-                  "同步上游适配，调整 USB OTG 和音频配置挂载，补齐 Wi-Fi 驱动依赖。",
-                  "增加国内插件下载源，保留签名、文件大小和 SHA-256 校验。",
-                  "下载器改用 curl，支持 HTTPS 证书校验、超时重试和断点续传，修复下载卡住、进程残留及更新目录读取异常。",
-                  "修复开机校时。硬件时钟需叠加高通 ATS 时间偏移，旧逻辑漏读导致日期落后，现开机自动校正。",
-                  "默认简体中文、北京时间和 24 小时制。",
-                  "修复安装后重复提示同一更新，按镜像实际构建时间识别版本。",
-                  "修复 DNS 回退失效，优先使用网络分配的 DNS，并提供国内、国际备用 DNS。",
-                  "修复更新和插件分片下载的进度回退，下载与合并均按整包累计显示。",
-                  "两种安装入口均只更新当前启动槽位，无法确认槽位时停止安装。",
-                  "修复浏览器中文方框，增加会话意外退出后的单次恢复，修复 RPC 重连和并发访问冲突。",
-                  "境外网络连接失败或加载停滞时尝试备用 DNS 地址，目前支持 GitHub 及相关下载、静态资源域名和部分境外网络地址，继续校验域名和证书。",
-                  "优化备用地址探测，避免慢速网页误判；限制重试次数，缓存最长 5 分钟。",
-                  "浏览器任务上限由 192 调至 512，内存上限保持 1536 MiB，缓解网页子进程创建失败。",
-                  "增加原生蜂窝数据支持，可选择 SIM、验证 SIM PIN，并查看信号和网络制式；Wi-Fi 不可用时可切换至移动网络。",
-                  "同步上游文件搜索和字体管理，支持在线浏览、下载收藏和离线使用字体。",
-                  "补齐移动网络、SIM PIN、字体管理及相关状态提示的中文翻译。",
-                  "完善蜂窝网络辅助进程的只读访问检查。",
-                  "补齐 5G 注册状态读取，统一默认数据卡的注册查询与连接选择；增加从当前卡默认配置读取 APN，并保留分阶段诊断信息。",
-                  "增加“5G 优先”和“仅 5G”两种网络模式，修复运营商名称乱码，补充制式和数据承载诊断。",
-                  "修复切换至卡二后运营商名称缺失，按当前卡和网络补查名称，避免串用其他卡的信息。",
-                  "2.4 GHz WiFi网络稳定性仍待修复，当前建议使用已验证的 5 GHz WiFi网络。",
-              ],
-          }
-          catalog = {"schema": 1, "devices": {"infiniti": entry}}
-          encoded = json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
-          for name in ("catalog.json", "catalog-nightly.json"):
-              (release_dir / name).write_text(encoded, encoding="utf-8")
-          PY
+          release_dir="$RUNNER_TEMP/aera-infiniti-release"
+          release_tag="AERA-17.0-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}"
+          python3 "$GITHUB_WORKSPACE/tools/prepare_aera_catalog.py" \
+            "$release_dir" infiniti "$GITHUB_REPOSITORY" "$GITEE_REPOSITORY" \
+            "$release_tag" "$GITHUB_WORKSPACE/RELEASE_NOTES.md"
+          printf '%s\n' "$GITHUB_SHA" > "$release_dir/SOURCE_COMMIT"
+          cp "$RUNNER_TEMP/aera-resolved-manifest.xml" "$release_dir/"
+          cp "$AERA_OUT/target/product/infiniti/recovery/root/prop.default" \
+            "$release_dir/recovery-build.properties"
 
       - name: Prepare Gitee raw asset parts for mainland downloads
         id: prepare-release

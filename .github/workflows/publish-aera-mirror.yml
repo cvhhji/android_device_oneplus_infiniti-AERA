@@ -10,14 +10,28 @@ on:
           - art
           - infiniti
         required: true
-      initialize_only:
-        description: Create the public art Gitee repository without publishing a build
-        type: boolean
-        default: true
+      action:
+        description: Configure the repository, mirror source, or publish a reviewed release
+        type: choice
+        options:
+          - initialize
+          - source
+          - release
+        default: release
         required: true
+      source_sha:
+        description: Exact source commit to mirror or publish
+        type: string
+      release_tag:
+        description: Existing verified GitHub Release tag
+        type: string
+      build_run:
+        description: Successful build run for that exact commit
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: aera-mirror-${{ inputs.target }}
@@ -29,13 +43,49 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Initialize art cloud mirror
-        if: inputs.initialize_only == true && inputs.target == 'art'
+        if: inputs.action == 'initialize' && inputs.target == 'art'
         env:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
         run: python3 -B tools/gitee_mirror.py initialize-art
-      - name: Require a reviewed release for publication
-        if: inputs.initialize_only != true
+      - name: Check out exact device source
+        if: inputs.action == 'source'
+        uses: actions/checkout@v7
+        with:
+          repository: cvhhji/android_device_oneplus_${{ inputs.target }}-AERA
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+          path: source
+          persist-credentials: false
+      - name: Mirror reviewed device source
+        if: inputs.action == 'source'
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          TARGET_DEVICE: ${{ inputs.target }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
-          printf 'Release publication inputs must be configured before publishing.\n' >&2
-          exit 1
+          python3 -B tools/gitee_mirror.py publish-source "$TARGET_DEVICE" \
+            "$GITHUB_WORKSPACE/source" "$RUNNER_TEMP/source-mirror" "$SOURCE_SHA" \
+            --report "$RUNNER_TEMP/aera-mirror-report.json"
+      - name: Publish verified update assets
+        if: inputs.action == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          TARGET_DEVICE: ${{ inputs.target }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          BUILD_RUN: ${{ inputs.build_run }}
+        run: |
+          python3 -B tools/gitee_mirror.py publish-release "$TARGET_DEVICE" "$SOURCE_SHA" \
+            "$RELEASE_TAG" "$BUILD_RUN" "$RUNNER_TEMP/publish" \
+            --report "$RUNNER_TEMP/aera-mirror-report.json"
+      - name: Retain mirror publication evidence
+        if: always() && inputs.action != 'initialize'
+        uses: actions/upload-artifact@v7
+        with:
+          name: AERA-mirror-${{ inputs.target }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/aera-mirror-report.json
+          retention-days: 14

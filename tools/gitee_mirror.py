@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import urllib.error
 import urllib.parse
@@ -93,6 +94,145 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def publish_source(target, source, checkout, revision):
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("Source mirror requires an exact commit")
+    if git(source, "rev-parse", "HEAD").decode().strip() != revision:
+        raise ValueError("The checked out source differs from the requested commit")
+    repository = REPOSITORIES[target]
+    branch = "aera-16.0" if target == "infiniti" else "aera-art-17.0"
+    url = f"https://gitee.com/{repository}.git"
+    if target == "art":
+        ensure_art()
+    if target == "infiniti":
+        refs = git(source, "ls-remote", url, "refs/heads/" + branch).decode().split()
+        if len(refs) < 2:
+            raise ValueError("The existing infiniti source branch is missing")
+        parent = refs[0]
+        git(source, "merge-base", "--is-ancestor", parent, revision)
+        pack = git(source, "pack-objects", "--revs", "--stdout", "--delta-base-offset",
+                   data=(revision + "\n^" + parent + "\n").encode())
+        print(json.dumps({"source_parent": parent, "source_commit": revision,
+                          "incremental_pack_bytes": len(pack)}), flush=True)
+        if parent != revision:
+            git(source, "push", url, revision + ":refs/heads/" + branch, authenticated=True)
+        remote = git(source, "ls-remote", url, "refs/heads/" + branch).decode().split()[0]
+        if remote != revision:
+            raise ValueError("The infiniti source mirror commit differs")
+        return {"source_commit": revision, "mirror_commit": remote, "source_parent": parent,
+                "fast_forward_only": True, "incremental_pack_bytes": len(pack)}
+    if checkout.exists():
+        raise ValueError("Source mirror staging must be new")
+    checkout.mkdir(parents=True)
+    git(checkout, "init", "--quiet", "--initial-branch", branch)
+    git(checkout, "config", "core.autocrlf", "false")
+    git(checkout, "config", "user.name", "ZAOMI")
+    git(checkout, "config", "user.email", "206011819+cvhhji@users.noreply.github.com")
+    git(checkout, "remote", "add", "origin", url)
+    refs = git(checkout, "ls-remote", "origin", "refs/heads/" + branch).decode().split()
+    parent = refs[0] if refs else None
+    if parent:
+        git(checkout, "fetch", "--depth=1", "origin", "refs/heads/" + branch)
+        git(checkout, "checkout", "--quiet", "-B", branch, "FETCH_HEAD")
+    names = list(filter(None, git(source, "ls-files", "-z").decode().split("\0")))
+    desired = set(names) | {"GITEE-SOURCE.json"}
+    for name in filter(None, git(checkout, "ls-files", "-z").decode().split("\0")):
+        if name not in desired:
+            candidate = checkout / name
+            if checkout.resolve() not in candidate.resolve().parents or not candidate.is_file():
+                raise ValueError("Unsafe source mirror removal")
+            candidate.unlink()
+    records = []
+    for name in names:
+        file = checkout / name
+        if checkout.resolve() not in file.resolve().parents or file.is_symlink():
+            raise ValueError("Unsafe source mirror path")
+        payload = git(source, "show", "HEAD:" + name)
+        if len(payload) > 50000000:
+            raise ValueError("The source contains a file larger than Gitee accepts: " + name)
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(payload)
+        mode = git(source, "ls-files", "-s", "--", name).decode().split()[0]
+        if mode == "120000":
+            raise ValueError("Source symlinks need explicit mirror support")
+        if mode not in ("100644", "100755"):
+            raise ValueError("Unsupported source mirror mode")
+        file.chmod(0o755 if mode == "100755" else 0o644)
+        records.append({"path": name, "mode": mode, "bytes": len(payload), "sha256": digest(file)})
+    metadata = {"github_repository": "cvhhji/android_device_oneplus_art-AERA", "source_commit": revision,
+                "mirror_history": "Independent source snapshots preserve the existing Gitee branch history",
+                "files": records}
+    (checkout / "GITEE-SOURCE.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+    git(checkout, "add", "--all")
+    for record in records:
+        if hashlib.sha256(git(checkout, "show", ":" + record["path"])).hexdigest() != record["sha256"]:
+            raise ValueError("Source mirror index bytes differ")
+    if git(checkout, "diff", "--cached", "--name-only").strip():
+        git(checkout, "commit", "--quiet", "-m", "Mirror art AERA source " + revision)
+    commit = git(checkout, "rev-parse", "HEAD").decode().strip()
+    pack = git(checkout, "pack-objects", "--revs", "--stdout", "--delta-base-offset",
+               data=(commit + "\n" + ("^" + parent + "\n" if parent else "")).encode())
+    print(json.dumps({"source_commit": revision, "source_mirror_parent": parent,
+                      "source_mirror_commit": commit, "incremental_pack_bytes": len(pack)}), flush=True)
+    if commit != parent:
+        git(checkout, "push", "origin", "HEAD:refs/heads/" + branch, authenticated=True)
+    remote = git(checkout, "ls-remote", "origin", "refs/heads/" + branch).decode().split()[0]
+    if remote != commit:
+        raise ValueError("The art source mirror commit differs")
+    return {"source_commit": revision, "mirror_commit": commit, "source_parent": parent,
+            "files": len(records), "file_hashes_verified": True, "fast_forward_only": True,
+            "incremental_pack_bytes": len(pack)}
+
+
+def github_api(path):
+    result = subprocess.run(["gh", "api", "-H", "Cache-Control: no-cache", path],
+                            capture_output=True, text=True, timeout=60)
+    if result.returncode:
+        raise RuntimeError("GitHub release metadata is unavailable")
+    return json.loads(result.stdout)
+
+
+def prepare_release(target, revision, tag, run_id, destination):
+    if not re.fullmatch(r"[0-9a-f]{40}", revision) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", tag):
+        raise ValueError("Release source or tag is invalid")
+    repository = f"cvhhji/android_device_oneplus_{target}-AERA"
+    run = github_api(f"repos/{repository}/actions/runs/{run_id}")
+    if run["head_sha"] != revision or run["status"] != "completed" or run["conclusion"] != "success":
+        raise ValueError("The exact release source has not passed its cloud build")
+    reference = github_api(f"repos/{repository}/git/ref/tags/{tag}")["object"]
+    if reference["type"] == "tag":
+        reference = github_api(f"repos/{repository}/git/tags/{reference['sha']}")["object"]
+    if reference["type"] != "commit" or reference["sha"] != revision:
+        raise ValueError("The release tag does not point to the compiled source")
+    destination.mkdir(parents=True, exist_ok=True)
+    image = f"AERA-{target}-aera-17.0-" + ("vendor_boot.img" if target == "art" else "recovery.img")
+    package = f"AERA-{target}-aera-17.0-recovery.zip"
+    patterns = [image, package, "SHA256SUMS", "SOURCE_COMMIT", "catalog.json", "catalog-nightly.json"]
+    command = ["gh", "release", "download", tag, "--repo", repository, "--dir", str(destination)]
+    for name in patterns:
+        command += ["--pattern", name]
+    result = subprocess.run(command, capture_output=True, timeout=240)
+    if result.returncode:
+        raise RuntimeError("Cannot download all reviewed GitHub release assets")
+    if (destination / "SOURCE_COMMIT").read_text().strip() != revision:
+        raise ValueError("The release source metadata differs from the build")
+    checksums = dict((line.split(maxsplit=1)[1].lstrip("*"), line.split(maxsplit=1)[0])
+                     for line in (destination / "SHA256SUMS").read_text().splitlines())
+    for name in (image, package):
+        if checksums.get(name) != digest(destination / name):
+            raise ValueError("A release payload failed its checksum")
+    assets = destination.parent / "mirror-assets"
+    subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("prepare_aera_gitee_recovery_assets.py")),
+                    str(destination), str(assets), REPOSITORIES[target], repository, tag, target], check=True)
+    for name in ("catalog.json", "catalog-nightly.json"):
+        if (assets / name).read_bytes() != (destination / name).read_bytes():
+            raise ValueError("The reviewed GitHub and Gitee catalogs differ")
+    files = sorted(assets.iterdir())
+    (assets / "assets-manifest.txt").write_text(
+        "".join(digest(path) + "  ./" + path.name + "\n" for path in files), encoding="utf-8", newline="\n")
+    return assets
+
+
 def publish(directory, branch, files, repository):
     if not re.fullmatch(r"[A-Za-z0-9._/-]+", branch) or ".." in branch:
         raise ValueError("Invalid mirror branch")
@@ -158,9 +298,32 @@ def main():
     mirror.add_argument("files", type=Path)
     mirror.add_argument("checkout", type=Path)
     mirror.add_argument("--report", type=Path, required=True)
+    source = commands.add_parser("publish-source")
+    source.add_argument("target", choices=tuple(REPOSITORIES))
+    source.add_argument("source", type=Path)
+    source.add_argument("checkout", type=Path)
+    source.add_argument("revision")
+    source.add_argument("--report", type=Path, required=True)
+    release = commands.add_parser("publish-release")
+    release.add_argument("target", choices=tuple(REPOSITORIES))
+    release.add_argument("revision")
+    release.add_argument("tag")
+    release.add_argument("run_id", type=int)
+    release.add_argument("directory", type=Path)
+    release.add_argument("--report", type=Path, required=True)
     options = parser.parse_args()
     if options.action == "initialize-art":
         print(json.dumps(ensure_art(), ensure_ascii=False), flush=True)
+    elif options.action == "publish-source":
+        result = publish_source(options.target, options.source, options.checkout, options.revision)
+        options.report.write_text(json.dumps(result, indent=2), encoding="utf-8")
+        print(json.dumps(result), flush=True)
+    elif options.action == "publish-release":
+        assets = prepare_release(options.target, options.revision, options.tag, options.run_id, options.directory / "release")
+        result = publish(options.directory / "assets-checkout", "aera-recovery-assets", sorted(assets.iterdir()),
+                         REPOSITORIES[options.target])
+        options.report.write_text(json.dumps(result, indent=2), encoding="utf-8")
+        print(json.dumps(result), flush=True)
     else:
         if options.target == "art":
             ensure_art()
