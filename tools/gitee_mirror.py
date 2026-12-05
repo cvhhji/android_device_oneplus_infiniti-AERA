@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -64,6 +65,22 @@ def ensure_art():
                         "private": "false", "auto_init": "false"}, authenticated=True)
         created = True
     if value is not None and value.get("full_name", "").lower() == repository.lower() and value.get("private"):
+        with tempfile.TemporaryDirectory(prefix="aera-art-mirror-") as temporary:
+            directory = Path(temporary)
+            git(directory, "init", "--quiet", "--initial-branch", "aera-art-17.0")
+            git(directory, "remote", "add", "origin", f"https://gitee.com/{repository}.git")
+            heads = git(directory, "ls-remote", "origin", "refs/heads/*", authenticated=True)
+            if not heads.strip():
+                git(directory, "config", "user.name", "ZAOMI")
+                git(directory, "config", "user.email", "206011819+cvhhji@users.noreply.github.com")
+                (directory / "README.md").write_text(
+                    "# OnePlus 16 AERA Recovery\n\n"
+                    "Source: https://github.com/cvhhji/android_device_oneplus_art-AERA\n\n"
+                    "Verified updates are published on the aera-recovery-assets branch.\n",
+                    encoding="utf-8")
+                git(directory, "add", "README.md")
+                git(directory, "commit", "--quiet", "-m", "Initialize the art recovery mirror")
+                git(directory, "push", "origin", "HEAD:refs/heads/aera-art-17.0", authenticated=True)
         value = request("repos/" + repository, {"name": repository.split("/")[1], "private": "false"},
                         authenticated=True, method="PATCH")
     if value is None or value.get("full_name", "").lower() != repository.lower() or value.get("private"):
