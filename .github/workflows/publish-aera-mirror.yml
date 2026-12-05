@@ -28,6 +28,9 @@ on:
       build_run:
         description: Successful build run for that exact commit
         type: string
+      pack_budget_bytes:
+        description: Verified remaining capacity budget in bytes for this publication
+        type: string
 
 permissions:
   contents: read
@@ -78,6 +81,7 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           BUILD_RUN: ${{ inputs.build_run }}
+          AERA_MIRROR_PACK_BUDGET_BYTES: ${{ inputs.pack_budget_bytes }}
         run: |
           python3 -B tools/gitee_mirror.py publish-release "$TARGET_DEVICE" "$SOURCE_SHA" \
             "$RELEASE_TAG" "$BUILD_RUN" "$RUNNER_TEMP/publish" \

@@ -155,7 +155,7 @@ def publish_index(directory, branch, parent, message):
         raise ValueError("The unique upload staging branch already exists")
     print(json.dumps({"upload_staging_branch": staging, "target_branch": branch,
                       "target_parent": parent, "planned_batches": len(batches)}), flush=True)
-    uploaded = []
+    prepared = []
     previous = parent
     for index, batch in enumerate(batches, 1):
         names = batch["names"]
@@ -180,19 +180,34 @@ def publish_index(directory, branch, parent, message):
         record = {"batch": index, "commit": commit, "parent": previous, "files": len(names), "pack_bytes": len(pack)}
         if "prefix_bytes" in batch:
             record["prefix_bytes"] = batch["prefix_bytes"]
-        print(json.dumps(record), flush=True)
-        try:
-            git(directory, "push", "origin", "HEAD:refs/heads/" + staging, authenticated=True)
-        except RuntimeError:
-            if remote_ref(directory, staging) != commit:
-                raise
-        if remote_ref(directory, staging) != commit:
-            raise ValueError("The uploaded batch commit differs from the staging branch")
-        uploaded.append(record)
+        prepared.append(record)
         previous = commit
     commit = git(directory, "rev-parse", "HEAD").decode().strip()
     if git(directory, "rev-parse", "HEAD^{tree}").decode().strip() != expected_tree:
         raise ValueError("The staged batches do not reconstruct the reviewed complete tree")
+    total_pack_bytes = sum(item["pack_bytes"] for item in prepared)
+    budget_text = os.environ.get("AERA_MIRROR_PACK_BUDGET_BYTES", "")
+    if budget_text and (not budget_text.isdecimal() or int(budget_text) <= 0):
+        raise ValueError("The mirror pack budget must be a positive byte count")
+    print(json.dumps({"prepared_batches": len(prepared), "incremental_pack_bytes": total_pack_bytes,
+                      "pack_budget_bytes": int(budget_text) if budget_text else None,
+                      "verified_tree": expected_tree}), flush=True)
+    if budget_text and total_pack_bytes > int(budget_text):
+        raise ValueError("The complete mirror exceeds its verified capacity budget; nothing was uploaded")
+    if remote_ref(directory, branch) != parent:
+        raise ValueError("The published branch changed during preparation")
+    uploaded = []
+    for record in prepared:
+        uploaded_commit = record["commit"]
+        print(json.dumps(record), flush=True)
+        try:
+            git(directory, "push", "origin", uploaded_commit + ":refs/heads/" + staging, authenticated=True)
+        except RuntimeError:
+            if remote_ref(directory, staging) != uploaded_commit:
+                raise
+        if remote_ref(directory, staging) != uploaded_commit:
+            raise ValueError("The uploaded batch commit differs from the staging branch")
+        uploaded.append(record)
     current = remote_ref(directory, branch)
     if current not in (parent, commit):
         raise ValueError("The published branch changed during upload; refusing to replace its history")
