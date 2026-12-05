@@ -10,6 +10,12 @@ on:
       - "tools/patch_aera_integrations.py"
       - "tools/prepare_aera_gitee_recovery_assets.py"
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the completed build as a GitHub Release
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: write
@@ -340,6 +346,7 @@ jobs:
           retention-days: 14
 
       - name: Publish AERA recovery GitHub Release
+        if: github.event_name != 'workflow_dispatch' || inputs.publish_release == true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
