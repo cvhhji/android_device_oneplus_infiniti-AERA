@@ -1,5 +1,5 @@
 <manifest version="1.0" type="device">
-    <!-- secure element -->
+
     <hal format="aidl">
         <name>android.hardware.secure_element</name>
         <version>1</version>

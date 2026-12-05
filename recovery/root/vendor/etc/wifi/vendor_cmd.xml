@@ -1,56 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-# Copyright (c) 2020, The Linux Foundation. All rights reserved.
 
-# Redistribution and use in source and binary forms, with or without
-# modification, are permitted provided that the following conditions are
-# met:
-#     * Redistributions of source code must retain the above copyright
-#       notice, this list of conditions and the following disclaimer.
-#     * Redistributions in binary form must reproduce the above
-#       copyright notice, this list of conditions and the following
-#       disclaimer in the documentation and/or other materials provided
-#       with the distribution.
-#     * Neither the name of The Linux Foundation nor the names of its
-#       contributors may be used to endorse or promote products derived
-#       from this software without specific prior written permission.
-
-# THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
-# WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
-# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
-# ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
-# BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
-# BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
-# WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
-# OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
-# IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-#
-# Changes from Qualcomm Innovation Center are provided under the following license:
-# Copyright (c) 2021-2022 Qualcomm Innovation Center, Inc. All rights reserved.
-# SPDX-License-Identifier: BSD-3-Clause-Clear
--->
 
 <WCN_VenTool>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_TEST = 1 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_ROAMING = 9 -->
+
+
 	<VendorCmd name="ROAMING" ID="9">
 		<Attribute name="ROAMING_POLICY" ID="5" TYPE="U32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_AVOID_FREQUENCY = 10 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DFS_CAPABILITY = 11 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_NAN = 12 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_STATS_EXT = 13 -->
+
+
+
+
 	<VendorCmd name="STATS_EXT" ID="13">
 		<Attribute name="DATA" ID="1" TYPE="BLOB"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_LL_STATS_SET = 14 -->
+
 	<VendorCmd name="SET_LL_STATS" ID="14">
 		<Attribute name="SET_CONFIG_MPDU_SIZE_THRESHOLD" ID="1" TYPE="U32"/>
 		<Attribute name="SET_CONFIG_AGGRESSIVE_STATS_GATHERING" ID="2" TYPE="U32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_LL_STATS_GET = 15 -->
+
 	<VendorCmd name="LLSTATS_GET" ID="15">
 		<Attribute name="REQ_ID" ID="1" TYPE="u32"/>
 		<Attribute name="REQ_MASK" ID="2" TYPE="u32"/>
@@ -146,15 +115,15 @@
 			</Switch>
 		</VendorRsp>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_LL_STATS_CLR = 16 -->
+
 	<VendorCmd name="CLEAR_LL_STATS" ID="16">
 		<Attribute name="LL_STATS_CLR_CONFIG_REQ_MASK" ID="1" TYPE="U32"/>
 		<Attribute name="LL_STATS_CLR_CONFIG_STOP_REQ" ID="2" TYPE="U32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_LL_STATS_RADIO_RESULTS = 17 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_LL_STATS_IFACE_RESULTS = 18 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_LL_STATS_PEERS_RESULTS = 19 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_START = 20 -->
+
+
+
+
 	<VendorCmd name="EXTSCAN_START" ID="20">
 		<Attribute name="REQUEST_ID" ID="1" TYPE="u32"/>
 		<Attribute name="BASE_PERIOD" ID="14" TYPE="u32"/>
@@ -178,24 +147,24 @@
 			</Attribute>
 		</Attribute>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_STOP = 21 -->
+
 	<VendorCmd name="EXTSCAN_STOP" ID="21">
 		<Attribute name="REQUEST_ID" ID="1" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_GET_VALID_CHANNELS = 22 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_GET_CAPABILITIES = 23 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_GET_CACHED_RESULTS = 24 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_SCAN_RESULTS_AVAILABLE = 25 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_FULL_SCAN_RESULT = 26 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_SCAN_EVENT = 27 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_HOTLIST_AP_FOUND = 28 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_SET_BSSID_HOTLIST = 29 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_RESET_BSSID_HOTLIST = 30 -->
+
+
+
+
+
+
+
+
+
 	<VendorCmd name="EXTSCAN_RESET_BSSID_HOTLIST" ID="30">
 		<Attribute name="CONFIG_PARAM_REQUEST_ID" ID="1" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_SIGNIFICANT_CHANGE = 31 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_SET_SIGNIFICANT_CHANGE = 32 -->
+
+
 	<VendorCmd name="EXTSCAN_SET_SIGNIFICANT_CHANGE" ID="32">
 		<Attribute name="CONFIG_PARAM_REQUEST_ID" ID="1" TYPE="u32"/>
 		<Attribute name="CONFIG_PARAM_RSSI_SAMPLE_SIZE" ID="27" TYPE="u32"/>
@@ -208,31 +177,31 @@
 			<Attribute name="AP_THRESHOLD_PARAM_RSSI_HIGH" ID="23" TYPE="u32"/>
 		</Attribute>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_RESET_SIGNIFICANT_CHANGE = 33 -->
+
 	<VendorCmd name="EXTSCAN_PNO_RESET_SIGNIFICANT_CHANGE" ID="33">
 		<Attribute name="CONFIG_PARAM_REQUEST_ID" ID="1" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_TDLS_ENABLE = 34 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_TDLS_DISABLE = 35 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_TDLS_GET_STATUS = 36 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_TDLS_STATE = 37 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_SUPPORTED_FEATURES = 38 -->
+
+
+
+
+
 	<VendorCmd name="GET_SUPPORTED_FEATURES" ID="38"/>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SCANNING_MAC_OUI = 39 -->
+
 	<VendorCmd name="SCANNING_MAC_OUI" ID="39">
 		<Attribute name="OUI" ID="1" TYPE="BLOB"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_NO_DFS_FLAG = 40 -->
+
 	<VendorCmd name="NO_DFS_FLAG" ID="40">
 		<Attribute name="SET_NO_DFS_FLAG" ID="1" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_HOTLIST_AP_LOST = 41 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_CONCURRENCY_MATRIX = 42 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_KEY_MGMT_SET_KEY = 50 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_KEY_MGMT_ROAM_AUTH = 51 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_APFIND = 52 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_OCB_SET_SCHED = 53 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DO_ACS = 54 -->
+
+
+
+
+
+
+
 	<VendorCmd name="ACS" ID="54">
 		<Attribute name="HW_MODE" ID="3" TYPE="u8"/>
 		<Attribute name="HT_ENABLED" ID="4" TYPE="FLAG"/>
@@ -242,26 +211,26 @@
 		<Attribute name="CH_LIST" ID="8" TYPE="BLOB"/>
 		<Attribute name="FREQ_LIST" ID="11" TYPE="BLOB"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_FEATURES = 55 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DFS_OFFLOAD_CAC_STARTED = 56 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DFS_OFFLOAD_CAC_FINISHED = 57 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DFS_OFFLOAD_CAC_ABORTED = 58 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DFS_OFFLOAD_CAC_NOP_FINISHED = 59 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DFS_OFFLOAD_RADAR_DETECTED = 60 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_WIFI_INFO = 61 -->
+
+
+
+
+
+
+
 	<VendorCmd name="GET_WIFI_INFO" ID="61">
 		<Attribute name="DRIVER_VERSION" ID="1" TYPE="u8"/>
 		<Attribute name="FIRMWARE_VERSION" ID="2" TYPE="u8"/>
 		<Attribute name="RADIO_INDEX" ID="3" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_WIFI_LOGGER_START = 62 -->
+
 	<VendorCmd name="WIFI_LOGGER_START" ID="62">
 		<Attribute name="RING_ID" ID="1" TYPE="u32"/>
 		<Attribute name="VBV_LVL" ID="2" TYPE="u32"/>
 		<Attribute name="IS_IW_CMD" ID="3" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_WIFI_LOGGER_MEMORY_DUMP = 63 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_ROAM = 64 -->
+
+
 	<VendorCmd name="ROAM" ID="64">
 		<Attribute name="ROAMING_SUBCMD" ID="1" TYPE="u32"/>
 		<Attribute name="ROAMING_REQ_ID" ID="2" TYPE="u32"/>
@@ -299,12 +268,12 @@
 		</Case>
 		</Switch>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_SET_SSID_HOTLIST = 65 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_RESET_SSID_HOTLIST = 66 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_HOTLIST_SSID_FOUND = 67 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_HOTLIST_SSID_LOST = 68 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_PNO_SET_LIST = 69 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_PNO_SET_PASSPOINT_LIST = 70 -->
+
+
+
+
+
+
 	<VendorCmd name="EXTSCAN_PNO_SET_PASSPOINT_LIST" ID="70">
 		<Attribute name="PNO_PASSPOINT_LIST_PARAM_NUM" ID="1" TYPE="u32"/>
 		<Attribute name="PASSPOINT_LIST_PARAM_NETWORK_ARRAY" ID="2" TYPE="NESTED" ATTR_MAX="23">
@@ -314,13 +283,13 @@
 			<Attribute name="PNO_PASSPOINT_NETWORK_PARAM_ROAM_PLMN" ID="6" TYPE="blob"/>
 		</Attribute>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_PNO_RESET_PASSPOINT_LIST = 71 -->
+
 	<VendorCmd name="EXTSCAN_PNO_RESET_PASSPOINT_LIST" ID="71">
 		<Attribute name="CONFIG_PARAM_REQUEST_ID" ID="1" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_PNO_NETWORK_FOUND = 72 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTSCAN_PNO_PASSPOINT_NETWORK_FOUND = 73 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SET_WIFI_CONFIGURATION = 74 -->
+
+
+
 	<VendorCmd name="SET_WIFI_CONFIG" ID="74">
 		<Attribute name="CONFIG_DYNAMIC_DTIM" ID="1" TYPE="u32"/>
 		<Attribute name="CONFIG_STATS_AVG_FACTOR" ID="2" TYPE="u32"/>
@@ -423,7 +392,7 @@
 		<Attribute name="CONFIG_TX_CHAIN_MASK_2GHZ" ID="136" TYPE="u8"/>
 		<Attribute name="CONFIG_TX_CHAIN_MASK_5GHZ" ID="137" TYPE="u8"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_WIFI_CONFIGURATION = 75 -->
+
 	<VendorCmd name="GET_WIFI_CONFIG" ID="75">
 		<Attribute name="CONFIG_DYNAMIC_DTIM" ID="1" TYPE="u32"/>
 		<Attribute name="CONFIG_STATS_AVG_FACTOR" ID="2" TYPE="u32"/>
@@ -568,12 +537,12 @@
 			<Attribute name="CONFIG_NSS" ID="70" TYPE="u8"/>
 		</VendorRsp>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_LOGGER_FEATURE_SET = 76 -->
+
 	<VendorCmd name="GET_LOGGER_FEATURE_SET" ID="76"/>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_RING_DATA = 77 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_TDLS_GET_CAPABILITIES = 78 -->
+
+
 	<VendorCmd name="TDLS_GET_CAP" ID="78"/>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_OFFLOADED_PACKETS = 79 -->
+
         <VendorCmd name="OFFLOADED_PACKETS" ID="79">
 		<Attribute name="SENDING_CONTROL" ID="1" TYPE="u32"/>
 		<Attribute name="REQUEST_ID" ID="2" TYPE="u32"/>
@@ -583,13 +552,13 @@
 		<Attribute name="PERIOD" ID="6" TYPE="u32"/>
 		<Attribute name="ETHER_PROTO_TYPE" ID="7" TYPE="u16"/>
         </VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_MONITOR_RSSI = 80 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_NDP = 81 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_ND_OFFLOAD = 82 -->
+
+
+
 	<VendorCmd name="ND_OFFLOAD" ID="82">
 		<Attribute name="ND_OFFLOAD_FLAG" ID="1" TYPE="u8"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_PACKET_FILTER = 83 -->
+
 	<VendorCmd name="PACKET_FILTER" ID="83">
 		<Attribute name="SET_RESET_PACKET_FILTER" ID="1" TYPE="u32"/>
 		<Switch name="SET_RESET_PACKET_FILTER">
@@ -613,13 +582,13 @@
 		<Case value="6" name="DISABLE_PACKET_FILTER"/>
 		</Switch>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_BUS_SIZE = 84 -->
+
 	<VendorCmd name="GET_BUS_SIZE" ID="84">
 		<Attribute name="DRV_INFO_BUS_SIZE" ID="1" TYPE="u16"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_WAKE_REASON_STATS = 85 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DATA_OFFLOAD = 91 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_OCB_SET_CONFIG = 92 -->
+
+
+
 	<VendorCmd name="OCB_SET_CONFIG" ID="92">
 		<Attribute name="CHANNEL_COUNT" ID="1" TYPE="u32"/>
 		<Attribute name="SCHEDULE_SIZE" ID="2" TYPE="u32"/>
@@ -629,69 +598,69 @@
 		<Attribute name="NDL_ACTIVE_STATE_ARRAY" ID="6" TYPE="blob"/>
 		<Attribute name="FLAGS" ID="7" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_OCB_SET_UTC_TIME = 93 -->
+
 	<VendorCmd name="OCB_SET_UTC_TIME" ID="93">
 		<Attribute name="UTC_TIME_VALUE" ID="1" TYPE="blob"/>
 		<Attribute name="UTC_TIME_ERROR" ID="2" TYPE="blob"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_OCB_START_TIMING_ADVERT = 94 -->
+
 	<VendorCmd name="OCB_START_TIMING_ADVERT" ID="94">
 		<Attribute name="CHANNEL_FREQ" ID="1" TYPE="u32"/>
 		<Attribute name="REPEAT_RATE" ID="2" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_OCB_STOP_TIMING_ADVERT = 95 -->
+
 	<VendorCmd name="OCB_STOP_TIMING_ADVERT" ID="95">
 		<Attribute name="CHANNEL_FREQ" ID="1" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_OCB_GET_TSF_TIMER = 96 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DCC_GET_STATS = 97 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DCC_CLEAR_STATS = 98 -->
+
+
+
 	<VendorCmd name="DCC_CLEAR_STATS" ID="98">
 		<Attribute name="BITMAP" ID="1" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DCC_UPDATE_NDL = 99 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DCC_STATS_EVENT = 100 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_LINK_PROPERTIES = 101 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GW_PARAM_CONFIG = 102 -->
+
+
+
+
 	<VendorCmd name="GW_PARAM_CONFIG" ID="102">
 		<Attribute name="PARAM_MAC_ADDR" ID="1" TYPE="mac_addr"/>
 		<Attribute name="PARAM_IPV4_ADDR" ID="2" TYPE="blob"/>
 		<Attribute name="PARAM_IPV6_ADDR" ID="3" TYPE="blob"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_PREFERRED_FREQ_LIST = 103 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SET_PROBABLE_OPER_CHANNEL = 104 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SETBAND = 105 -->
+
+
+
 	<VendorCmd name="SETBAND" ID="105">
 		<Attribute name="SETBAND_VALUE" ID="12" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_TRIGGER_SCAN = 106 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SCAN_DONE = 107 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_OTA_TEST = 108 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SET_TXPOWER_SCALE = 109 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SET_TXPOWER_SCALE_DECR_DB = 115 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_ACS_POLICY = 116 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_STA_CONNECT_ROAM_POLICY = 117 -->
+
+
+
+
+
+
+
 	<VendorCmd name="STA_CONNECT_ROAM_POLICY" ID="117">
 		<Attribute name="STA_DFS_MODE" ID="1" TYPE="u8"/>
 		<Attribute name="STA_SKIP_UNSAFE_CHANNEL" ID="2" TYPE="u8"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SET_SAP_CONFIG = 118 -->
+
 	<VendorCmd name="SET_SAP_CONFIG" ID="118">
 		<Attribute name="SAP_CONFIG_CHANNEL" ID="1" TYPE="u32"/>
 		<Attribute name="MANDATORY_FREQUENCY_LIST" ID="2" TYPE="blob"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_TSF = 119 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_WISA = 120 -->
+
+
 	<VendorCmd name="WISA" ID="120">
 		<Attribute name="WISA_MODE" ID="1" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_STATION = 121 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_P2P_LISTEN_OFFLOAD_START = 122 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_P2P_LISTEN_OFFLOAD_STOP = 123 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SAP_CONDITIONAL_CHAN_SWITCH = 124 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GPIO_CONFIG_COMMAND = 125 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_HW_CAPABILITY = 126 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_LL_STATS_EXT = 127 -->
+
+
+
+
+
+
+
 	<VendorCmd name="LL_STATS_EXT" ID="127">
 		<Attribute name="CFG_PERIOD" ID="1" TYPE="u32"/>
 		<Attribute name="CFG_THRESHOLD" ID="2" TYPE="u32"/>
@@ -738,16 +707,16 @@
 		<Attribute name="ANT_SNR" ID="65" TYPE="u32"/>
 		<Attribute name="ANT_NF" ID="66" TYPE="u32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_LOC_GET_CAPA = 128 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_FTM_START_SESSION = 129 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_FTM_ABORT_SESSION = 130 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_FTM_MEAS_RESULT = 131 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_FTM_SESSION_DONE = 132 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_FTM_CFG_RESPONDER = 133 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_AOA_MEAS = 134 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_AOA_ABORT_MEAS = 135 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_AOA_MEAS_RESULT = 136 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_ENCRYPTION_TEST = 137 -->
+
+
+
+
+
+
+
+
+
+
 	<VendorCmd name="ENCRYPT" ID="137">
 		<Attribute name="FLAG" ID="1" TYPE="FLAG"/>
 		<Attribute name="CIPHER" ID="2" TYPE="u32"/>
@@ -756,7 +725,7 @@
 		<Attribute name="PN" ID="5" TYPE="BLOB"/>
 		<Attribute name="DATA" ID="6" TYPE="BLOB"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_CHAIN_RSSI = 138 -->
+
 	<VendorCmd name="GET_CHAIN_RSSI" ID="138">
 		<Attribute name="MAC_ADDR" ID="6" TYPE="mac_addr"/>
 		<VendorRsp name="GET_CHAIN_RSSI" ID="138" ATTR_MAX="44">
@@ -765,11 +734,11 @@
 			<Attribute name="ANTANA_INFO" ID="40" TYPE="blob" LENGTH="32"/>
 		</VendorRsp>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DMG_RF_GET_SECTOR_CFG = 139 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DMG_RF_SET_SECTOR_CFG = 140 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DMG_RF_GET_SELECTED_SECTOR = 141 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DMG_RF_SET_SELECTED_SECTOR = 142 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_CONFIGURE_TDLS = 143 -->
+
+
+
+
+
 	<VendorCmd name="CONFIG_TDLS_MODE" ID="143">
 		<Attribute name="MODE" ID="1" TYPE="u32"/>
 		<Attribute name="TX_STATS" ID="2" TYPE="u32"/>
@@ -781,9 +750,9 @@
 		<Attribute name="SETUP_RSSI_THRE" ID="8" TYPE="s32"/>
 		<Attribute name="TEARDOWN_RSSI_THRE" ID="9" TYPE="s32"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_HE_CAPABILITIES = 144 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_ABORT_SCAN = 145 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SET_SAR_LIMITS = 146 -->
+
+
+
 	<VendorCmd name="SAR_SET" ID="146">
 		<Attribute name="ENABLE" ID="1" TYPE="u32"/>
 		<Attribute name="NUM_SPECS" ID="2" TYPE="u32"/>
@@ -795,9 +764,9 @@
 			<Attribute name="POW_IDX" ID="8" TYPE="u32"/>
 		</Attribute>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_EXTERNAL_ACS = 147 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_CHIP_PWRSAVE_FAILURE = 148 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_NUD_STATS_SET = 149 -->
+
+
+
 	<VendorCmd name="NUD_STATS_SET" ID="149">
 		<Attribute name="STATS_SET_START" ID="1" TYPE="FLAG"/>
 		<Attribute name="STATS_GW_IPV4" ID="2" TYPE="u32"/>
@@ -810,7 +779,7 @@
 			 <Attribute name="STATS_DEST_IPV6" ID="6" TYPE="blob" />
 		</Attribute>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_NUD_STATS_GET = 150 -->
+
 	<VendorCmd name="NUD_STATS_GET" ID="150">
 		<VendorRsp name="NUD_STATS_GET" ID="150" ATTR_MAX="12">
 			<Attribute name="NUD_STATS_ARP_REQ_COUNT_FROM_NETDEV" ID="1" TYPE="U16"/>
@@ -828,26 +797,26 @@
 			</Attribute>
 		</VendorRsp>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_FETCH_BSS_TRANSITION_STATUS = 151 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SET_TRACE_LEVEL = 152 -->
+
+
 	<VendorCmd name="SET_TRACE_LEVEL" ID="152">
 		<Attribute name="TRACE_LEVEL_PARAM" ID="1" TYPE="NESTED" ATTR_MAX="4">
 			<Attribute name="MODULE_ID" ID="2" TYPE="U32"/>
 			<Attribute name="TRACE_MASK" ID="3" TYPE="U32"/>
 		</Attribute>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_BRP_SET_ANT_LIMIT = 153 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SPECTRAL_SCAN_START = 154 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SPECTRAL_SCAN_STOP = 155 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_ACTIVE_TOS = 156 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_HANG = 157 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SPECTRAL_SCAN_GET_CONFIG = 158 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SPECTRAL_SCAN_GET_DIAG_STATS = 159 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SPECTRAL_SCAN_GET_CAP_INFO = 160 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SPECTRAL_SCAN_GET_STATUS = 161 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_HTT_STATS = 162 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_RROP_INFO = 163 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_SAR_LIMITS = 164 -->
+
+
+
+
+
+
+
+
+
+
+
+
 	<VendorCmd name="SAR_GET" ID="164">
 		<VendorRsp name="SAR_GET" ID="164" ATTR_MAX="8">
 			<Attribute name="ENABLE" ID="1" TYPE="u32"/>
@@ -860,11 +829,11 @@
 			</Attribute>
 		</VendorRsp>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_WLAN_MAC_INFO = 165 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_SET_QDEPTH_THRESH = 166 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_THERMAL_CMD = 167 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_THERMAL_EVENT = 168 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_WIFI_TEST_CONFIGURATION = 169 -->
+
+
+
+
+
 	<VendorCmd name="WIFI_CONFIG" ID="169">
 		<Attribute name="WMM_ENABLE" ID="1" TYPE="u8"/>
 		<Attribute name="ACCEPT_ADDBA_REQ" ID="2" TYPE="u8"/>
@@ -953,8 +922,8 @@
 		<Attribute name="EHT_MCS" ID="65" TYPE="u8"/>
 		<Attribute name="EHT_TB_SOUNDING_FB_RL" ID="66" TYPE="u8"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_NAN_EXT = 171 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_PEER_CFR_CAPTURE_CFG = 173 -->
+
+
 	<VendorCmd name="CFR_CAPTURE_CFG" ID="173">
 		<Attribute name="CFR_VERSION," ID="7" TYPE="U8"/>
 		<Attribute name="CFR_ENABLE" ID="2" TYPE="FLAG"/>
@@ -969,22 +938,22 @@
 			</Attribute>
 		</Attribute>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_THROUGHPUT_CHANGE_EVENT = 174 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_COEX_CONFIG = 175 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_FW_STATE = 177 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_PEER_STATS_CACHE_FLUSH = 178 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_MPTA_HELPER_CONFIG = 179 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_BEACON_REPORTING = 180 -->
+
+
+
+
+
+
 	<VendorCmd name="BEACON_REPORTING" ID="180">
 		<Attribute name="BEACON_REPORTING_OP_TYPE" ID="1" TYPE="u8"/>
 		<Attribute name="BEACON_REPORTING_ACTIVE_REPORTING" ID="2" TYPE="FLAG"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_INTEROP_ISSUES_AP = 181 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_OEM_DATA = 182 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_AVOID_FREQUENCY_EXT = 183 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_ADD_STA_NODE = 184 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_BTC_CHAIN_MODE = 185 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_STA_INFO = 186 -->
+
+
+
+
+
+
 	<VendorCmd name="GET_STA_INFO" ID="186">
 		<Attribute name="GET_STA_INFO_MAC" ID="1" TYPE="mac_addr"/>
 		<VendorRsp name="GET_STA_INFO" ID="186" ATTR_MAX="44">
@@ -1001,10 +970,10 @@
 			<Attribute name="GET_STA_INFO_RX_FRAMES_CRC_FAIL_COUNT" ID="20" TYPE="u32"/>
 		</VendorRsp>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_SAR_LIMITS_EVENT = 187 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_UPDATE_STA_INFO = 188 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_DRIVER_DISCONNECT_REASON = 189 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_CONFIG_TSPEC = 190 -->
+
+
+
+
 	<VendorCmd name="CONFIG_TSPEC" ID="190">
 		<Attribute name="CONFIG_TSPEC_OPERATION" ID="1" TYPE="u8"/>
 		<Attribute name="CONFIG_TSPEC_TSID" ID="2" TYPE="u8"/>
@@ -1025,9 +994,9 @@
 		<Attribute name="CONFIG_TSPEC_MINIMUM_PHY_RATE" ID="17" TYPE="u32"/>
 		<Attribute name="CONFIG_TSPEC_SURPLUS_BANDWIDTH_ALLOWANCE" ID="18" TYPE="u16"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_CONFIG_TWT = 191 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GETBAND = 192 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_MEDIUM_ASSESS = 193 -->
+
+
+
 	<VendorCmd name="MEDIUM_ASSESS" ID="193">
 		<Attribute name="MEDIUM_ASSESS_TYPE" ID="1" TYPE="u8"/>
 		<Attribute name="MEDIUM_ASSESS_PERIOD" ID="2" TYPE="u32"/>
@@ -1035,13 +1004,13 @@
 		<Attribute name="MEDIUM_ASSESS_CONGESTION_REPORT_THRESHOLD" ID="10" TYPE="u8"/>
 		<Attribute name="MEDIUM_ASSESS_CONGESTION_REPORT_INTERVAL" ID="11" TYPE="u8"/>
 	</VendorCmd>
-	<!-- QCA_NL80211_VENDOR_SUBCMD_UPDATE_SSID = 194 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_WIFI_FW_STATS = 195 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_MBSSID_TX_VDEV_STATUS = 196 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_CONCURRENT_MULTI_STA_POLICY = 197 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_USABLE_CHANNELS = 198 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_GET_RADAR_HISTORY = 199 -->
-	<!-- QCA_NL80211_VENDOR_SUBCMD_MDNS_OFFLOAD = 200 -->
+
+
+
+
+
+
+
 	<VendorCmd name="MDNS_OFFLOAD" ID="200">
 		<Attribute name="MDNS_OFFLOAD_ENABLE" ID="1" TYPE="FLAG"/>
 		<Attribute name="MDNS_TABLE" ID="2" TYPE="NESTED" ATTR_MAX="1">

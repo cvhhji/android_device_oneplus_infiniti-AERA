@@ -1,6 +1,3 @@
-// Copyright (C) 2026 AERA Recovery Project contributors
-// SPDX-License-Identifier: Apache-2.0
-
 #include <errno.h>
 #include <inttypes.h>
 #include <libqrtr.h>
@@ -98,7 +95,7 @@ static int read_mac_file(uint8_t mac[6]) {
 }
 
 static void derive_mac(const char *serial, uint8_t mac[6]) {
-    // Match AERA's recovery-only MAC namespace when its RAM file is not ready.
+
     uint64_t hash = UINT64_C(1469598103934665603);
     const char *parts[] = { "AERA-WLAN-v1:", serial };
     for (size_t i = 0; i < 2; ++i) {
@@ -112,8 +109,8 @@ static void derive_mac(const char *serial, uint8_t mac[6]) {
 }
 
 static void encode_dms_mac(uint8_t response_mac[6], const uint8_t mac[6]) {
-    // Infiniti CNSS copies mac_address[5 - i] to dms.mac[i] in its DMS handler.
-    // Compensate only here; the MAC file and serial-derived identity stay intact.
+
+
     for (size_t i = 0; i < 6; ++i) response_mac[i] = mac[5 - i];
 }
 
@@ -121,7 +118,7 @@ static int respond(int socket_fd, struct qrtr_packet *packet,
                    const uint8_t fallback[6]) {
     unsigned int message;
     if (packet->data_len < 7 || qmi_decode_header(packet, &message) < 0) return 0;
-    // This is a WLAN MAC provider, not a modem-management service.
+
     if (message != DMS_GET_MAC) return 0;
     struct mac_request request = { .device = -1 };
     unsigned int transaction;
@@ -179,7 +176,7 @@ int main(void) {
         qrtr_close(socket_fd);
         return 1;
     }
-    // Never replace a real DMS provider already advertised by the platform.
+
     bool real_provider = false;
     while (qrtr_poll(socket_fd, 100) > 0) {
         char buffer[256];

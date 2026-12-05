@@ -1,12 +1,3 @@
-/*
- * Copyright (C) 2026 AERA Recovery Project contributors
- * SPDX-License-Identifier: Apache-2.0
- *
- * Narrow plugin-to-AGM PCM bridge for Infiniti / OnePlus 15 recovery. Untrusted
- * plugins never receive access to ALSA, Binder, stock partitions, or this
- * process. Only the dedicated browser and media UIDs may connect and send
- * fixed-format audio over one abstract local socket.
- */
 #include <errno.h>
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -297,7 +288,6 @@ static_assert(sizeof(PalBuffer) == 80);
 
 struct PalApi {
   using Init = int32_t (*)();
-  using Deinit = void (*)();
   using StreamOpen = int32_t (*)(PalStreamAttributes*, uint32_t, PalDevice*,
                                   uint32_t, void*, void*, uint64_t,
                                   PalStreamHandle**);
@@ -306,7 +296,6 @@ struct PalApi {
 
   void* library = nullptr;
   Init init = nullptr;
-  Deinit deinit = nullptr;
   StreamOpen stream_open = nullptr;
   StreamOperation stream_close = nullptr;
   StreamOperation stream_start = nullptr;
@@ -333,7 +322,6 @@ struct PalApi {
       return false;
     }
     return LoadSymbol("pal_init", &init) &&
-           LoadSymbol("pal_deinit", &deinit) &&
            LoadSymbol("pal_stream_open", &stream_open) &&
            LoadSymbol("pal_stream_close", &stream_close) &&
            LoadSymbol("pal_stream_start", &stream_start) &&
@@ -404,8 +392,8 @@ pid_t StartPlayer(const std::string& fifo) {
   if (child != 0) return child;
   prctl(PR_SET_PDEATHSIG, SIGTERM, 0, 0, 0);
   setenv("LD_LIBRARY_PATH",
-         "/vendor/aera-audio-abi:/mnt/aera-stock/vendor/lib64:"
-         "/mnt/aera-stock/odm/lib64:/vendor/lib64:/system/lib64", 1);
+         "/vendor/aera-audio-abi:/vendor/aera-stock-lib64:/vendor/aera-stock-odm-lib64:"
+         "/mnt/aera-stock/vendor/lib64:/mnt/aera-stock/odm/lib64:/vendor/lib64:/system/lib64", 1);
   setenv("ANDROID_ROOT", "/system", 1);
   setenv("ANDROID_DATA", "/data", 1);
   execl(kSelf, "aera-audio-bridge", "--play-fifo", fifo.c_str(), nullptr);
@@ -532,7 +520,6 @@ int RunPlayer(const char* fifo) {
     close(input);
     return 70;
   }
-  bool initialized = false;
   bool started = false;
   PalStreamHandle* stream = nullptr;
   int result = 70;
@@ -541,7 +528,6 @@ int RunPlayer(const char* fifo) {
     fprintf(stderr, "AERA audio: stock PAL initialization failed\n");
     goto done;
   }
-  initialized = true;
 
   {
     PalStreamAttributes attributes{};
@@ -600,15 +586,22 @@ int RunPlayer(const char* fifo) {
   }
 
 done:
-  if (started && api.stream_stop(stream) != 0)
+  if (started && api.stream_stop(stream) != 0) {
     fprintf(stderr, "AERA audio: PAL stream stop failed\n");
-  if (stream && api.stream_close(stream) != 0)
+    if (result == 0) result = 74;
+  }
+  if (stream && api.stream_close(stream) != 0) {
     fprintf(stderr, "AERA audio: PAL stream close failed\n");
-  if (initialized) api.deinit();
+    if (result == 0) result = 74;
+  }
   close(input);
-  return result;
+
+
+
+
+  _exit(result);
 }
-}  // namespace
+}
 
 int main(int argc, char** argv) {
   if (argc == 3 && strcmp(argv[1], "--play-fifo") == 0 && getuid() == 0)

@@ -1,32 +1,3 @@
-/* Copyright (c) 2017, The Linux Foundation. All rights reserved.
- * Copyright (C) 2017-2018 Linaro Ltd.
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are
- * met:
- *
- *	* Redistributions of source code must retain the above copyright
- *	  notice, this list of conditions and the following disclaimer.
- *	* Redistributions in binary form must reproduce the above
- *	  copyright notice, this list of conditions and the following
- *	  disclaimer in the documentation and/or other materials provided
- *	  with the distribution.
- *	* Neither the name of The Linux Foundation nor the names of its
- *	  contributors may be used to endorse or promote products derived
- *	  from this software without specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
- * WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
- * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
- * ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
- * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
- * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
- * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
- * BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
- * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
- * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
 #include <errno.h>
 #include <libqrtr.h>
 #include <stdint.h>
@@ -36,13 +7,13 @@
 
 #include "logging.h"
 
-/**
- * qmi_header - wireformat header of QMI messages
- * @type:       type of message
- * @txn_id:     transaction id
- * @msg_id:     message id
- * @msg_len:    length of message payload following header
- */
+
+
+
+
+
+
+
 struct qmi_header {
 	uint8_t type;
 	uint16_t txn_id;
@@ -104,18 +75,18 @@ static int qmi_encode(struct qmi_elem_info *ei_array, void *out_buf,
 static int qmi_decode(struct qmi_elem_info *ei_array, void *out_c_struct,
 		      const void *in_buf, uint32_t in_buf_len, int dec_level);
 
-/**
- * skip_to_next_elem() - Skip to next element in the structure to be encoded
- * @ei_array: Struct info describing the element to be skipped.
- * @level: Depth level of encoding/decoding to identify nested structures.
- *
- * This function is used while encoding optional elements. If the flag
- * corresponding to an optional element is not set, then encoding the
- * optional element can be skipped. This function can be used to perform
- * that operation.
- *
- * Return: struct info of the next element that can be encoded.
- */
+
+
+
+
+
+
+
+
+
+
+
+
 static struct qmi_elem_info *skip_to_next_elem(struct qmi_elem_info *ei_array,
 					       int level)
 {
@@ -134,13 +105,13 @@ static struct qmi_elem_info *skip_to_next_elem(struct qmi_elem_info *ei_array,
 	return temp_ei;
 }
 
-/**
- * qmi_calc_min_msg_len() - Calculate the minimum length of a QMI message
- * @ei_array: Struct info array describing the structure.
- * @level: Level to identify the depth of the nested structures.
- *
- * Return: Expected minimum length of the QMI message or 0 on error.
- */
+
+
+
+
+
+
+
 static int qmi_calc_min_msg_len(struct qmi_elem_info *ei_array,
 				int level)
 {
@@ -151,7 +122,7 @@ static int qmi_calc_min_msg_len(struct qmi_elem_info *ei_array,
 		return min_msg_len;
 
 	while (temp_ei->data_type != QMI_EOTI) {
-		/* Optional elements do not count in minimum length */
+
 		if (temp_ei->data_type == QMI_OPT_FLAG) {
 			temp_ei = skip_to_next_elem(temp_ei, level);
 			continue;
@@ -177,10 +148,10 @@ static int qmi_calc_min_msg_len(struct qmi_elem_info *ei_array,
 			temp_ei++;
 		}
 
-		/*
-		 * Type & Length info. not prepended for elements in the
-		 * nested structure.
-		 */
+
+
+
+
 		if (level == 1)
 			min_msg_len += (TLV_TYPE_SIZE + TLV_LEN_SIZE);
 	}
@@ -188,21 +159,21 @@ static int qmi_calc_min_msg_len(struct qmi_elem_info *ei_array,
 	return min_msg_len;
 }
 
-/**
- * qmi_encode_basic_elem() - Encodes elements of basic/primary data type
- * @buf_dst: Buffer to store the encoded information.
- * @buf_src: Buffer containing the elements to be encoded.
- * @elem_len: Number of elements, in the buf_src, to be encoded.
- * @elem_size: Size of a single instance of the element to be encoded.
- *
- * This function encodes the "elem_len" number of data elements, each of
- * size "elem_size" bytes from the source buffer "buf_src" and stores the
- * encoded information in the destination buffer "buf_dst". The elements are
- * of primary data type which include uint8_t - u64 or similar. This
- * function returns the number of bytes of encoded information.
- *
- * Return: The number of bytes of encoded information.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 static int qmi_encode_basic_elem(void *buf_dst, const void *buf_src,
 				 uint32_t elem_len, uint32_t elem_size)
 {
@@ -216,24 +187,24 @@ static int qmi_encode_basic_elem(void *buf_dst, const void *buf_src,
 	return rc;
 }
 
-/**
- * qmi_encode_struct_elem() - Encodes elements of struct data type
- * @ei_array: Struct info array descibing the struct element.
- * @buf_dst: Buffer to store the encoded information.
- * @buf_src: Buffer containing the elements to be encoded.
- * @elem_len: Number of elements, in the buf_src, to be encoded.
- * @out_buf_len: Available space in the encode buffer.
- * @enc_level: Depth of the nested structure from the main structure.
- *
- * This function encodes the "elem_len" number of struct elements, each of
- * size "ei_array->elem_size" bytes from the source buffer "buf_src" and
- * stores the encoded information in the destination buffer "buf_dst". The
- * elements are of struct data type which includes any C structure. This
- * function returns the number of bytes of encoded information.
- *
- * Return: The number of bytes of encoded information on success or negative
- * errno on error.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 static int qmi_encode_struct_elem(struct qmi_elem_info *ei_array,
 				  void *buf_dst, const void *buf_src,
 				  uint32_t elem_len, uint32_t out_buf_len,
@@ -257,22 +228,22 @@ static int qmi_encode_struct_elem(struct qmi_elem_info *ei_array,
 	return encoded_bytes;
 }
 
-/**
- * qmi_encode_string_elem() - Encodes elements of string data type
- * @ei_array: Struct info array descibing the string element.
- * @buf_dst: Buffer to store the encoded information.
- * @buf_src: Buffer containing the elements to be encoded.
- * @out_buf_len: Available space in the encode buffer.
- * @enc_level: Depth of the string element from the main structure.
- *
- * This function encodes a string element of maximum length "ei_array->elem_len"
- * bytes from the source buffer "buf_src" and stores the encoded information in
- * the destination buffer "buf_dst". This function returns the number of bytes
- * of encoded information.
- *
- * Return: The number of bytes of encoded information on success or negative
- * errno on error.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 static int qmi_encode_string_elem(struct qmi_elem_info *ei_array,
 				  void *buf_dst, const void *buf_src,
 				  uint32_t out_buf_len, int enc_level)
@@ -317,18 +288,18 @@ static int qmi_encode_string_elem(struct qmi_elem_info *ei_array,
 	return encoded_bytes;
 }
 
-/**
- * qmi_encode() - Core Encode Function
- * @ei_array: Struct info array describing the structure to be encoded.
- * @out_buf: Buffer to hold the encoded QMI message.
- * @in_c_struct: Pointer to the C structure to be encoded.
- * @out_buf_len: Available space in the encode buffer.
- * @enc_level: Encode level to indicate the depth of the nested structure,
- *             within the main structure, being encoded.
- *
- * Return: The number of bytes of encoded information on success or negative
- * errno on error.
- */
+
+
+
+
+
+
+
+
+
+
+
+
 static int qmi_encode(struct qmi_elem_info *ei_array, void *out_buf,
 		      const void *in_c_struct, uint32_t out_buf_len,
 		      int enc_level)
@@ -381,7 +352,7 @@ static int qmi_encode(struct qmi_elem_info *ei_array, void *out_buf,
 			memcpy(&data_len_value, buf_src, temp_ei->elem_size);
 			data_len_sz = temp_ei->elem_size == sizeof(uint8_t) ?
 					sizeof(uint8_t) : sizeof(uint16_t);
-			/* Check to avoid out of range buffer access */
+
 			if ((data_len_sz + encoded_bytes + TLV_LEN_SIZE +
 			    TLV_TYPE_SIZE) > out_buf_len) {
 				LOGW("%s: Too Small Buffer @DATA_LEN\n",
@@ -406,7 +377,7 @@ static int qmi_encode(struct qmi_elem_info *ei_array, void *out_buf,
 		case QMI_SIGNED_1_BYTE_ENUM:
 		case QMI_SIGNED_2_BYTE_ENUM:
 		case QMI_SIGNED_4_BYTE_ENUM:
-			/* Check to avoid out of range buffer access */
+
 			if (((data_len_value * temp_ei->elem_size) +
 			    encoded_bytes + TLV_LEN_SIZE + TLV_TYPE_SIZE) >
 			    out_buf_len) {
@@ -462,21 +433,21 @@ static int qmi_encode(struct qmi_elem_info *ei_array, void *out_buf,
 	return encoded_bytes;
 }
 
-/**
- * qmi_decode_basic_elem() - Decodes elements of basic/primary data type
- * @buf_dst: Buffer to store the decoded element.
- * @buf_src: Buffer containing the elements in QMI wire format.
- * @elem_len: Number of elements to be decoded.
- * @elem_size: Size of a single instance of the element to be decoded.
- *
- * This function decodes the "elem_len" number of elements in QMI wire format,
- * each of size "elem_size" bytes from the source buffer "buf_src" and stores
- * the decoded elements in the destination buffer "buf_dst". The elements are
- * of primary data type which include uint8_t - u64 or similar. This
- * function returns the number of bytes of decoded information.
- *
- * Return: The total size of the decoded data elements, in bytes.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 static int qmi_decode_basic_elem(void *buf_dst, const void *buf_src,
 				 uint32_t elem_len, uint32_t elem_size)
 {
@@ -490,25 +461,25 @@ static int qmi_decode_basic_elem(void *buf_dst, const void *buf_src,
 	return rc;
 }
 
-/**
- * qmi_decode_struct_elem() - Decodes elements of struct data type
- * @ei_array: Struct info array descibing the struct element.
- * @buf_dst: Buffer to store the decoded element.
- * @buf_src: Buffer containing the elements in QMI wire format.
- * @elem_len: Number of elements to be decoded.
- * @tlv_len: Total size of the encoded inforation corresponding to
- *           this struct element.
- * @dec_level: Depth of the nested structure from the main structure.
- *
- * This function decodes the "elem_len" number of elements in QMI wire format,
- * each of size "(tlv_len/elem_len)" bytes from the source buffer "buf_src"
- * and stores the decoded elements in the destination buffer "buf_dst". The
- * elements are of struct data type which includes any C structure. This
- * function returns the number of bytes of decoded information.
- *
- * Return: The total size of the decoded data elements on success, negative
- * errno on error.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 static int qmi_decode_struct_elem(struct qmi_elem_info *ei_array,
 				  void *buf_dst, const void *buf_src,
 				  uint32_t elem_len, uint32_t tlv_len,
@@ -538,23 +509,23 @@ static int qmi_decode_struct_elem(struct qmi_elem_info *ei_array,
 	return decoded_bytes;
 }
 
-/**
- * qmi_decode_string_elem() - Decodes elements of string data type
- * @ei_array: Struct info array descibing the string element.
- * @buf_dst: Buffer to store the decoded element.
- * @buf_src: Buffer containing the elements in QMI wire format.
- * @tlv_len: Total size of the encoded inforation corresponding to
- *           this string element.
- * @dec_level: Depth of the string element from the main structure.
- *
- * This function decodes the string element of maximum length
- * "ei_array->elem_len" from the source buffer "buf_src" and puts it into
- * the destination buffer "buf_dst". This function returns number of bytes
- * decoded from the input buffer.
- *
- * Return: The total size of the decoded data elements on success, negative
- * errno on error.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 static int qmi_decode_string_elem(struct qmi_elem_info *ei_array,
 				  void *buf_dst, const void *buf_src,
 				  uint32_t tlv_len, int dec_level)
@@ -593,18 +564,18 @@ static int qmi_decode_string_elem(struct qmi_elem_info *ei_array,
 	return decoded_bytes;
 }
 
-/**
- * find_ei() - Find element info corresponding to TLV Type
- * @ei_array: Struct info array of the message being decoded.
- * @type: TLV Type of the element being searched.
- *
- * Every element that got encoded in the QMI message will have a type
- * information associated with it. While decoding the QMI message,
- * this function is used to find the struct info regarding the element
- * that corresponds to the type being decoded.
- *
- * Return: Pointer to struct info, if found
- */
+
+
+
+
+
+
+
+
+
+
+
+
 static struct qmi_elem_info *find_ei(struct qmi_elem_info *ei_array,
 				     uint32_t type)
 {
@@ -619,18 +590,18 @@ static struct qmi_elem_info *find_ei(struct qmi_elem_info *ei_array,
 	return NULL;
 }
 
-/**
- * qmi_decode() - Core Decode Function
- * @ei_array: Struct info array describing the structure to be decoded.
- * @out_c_struct: Buffer to hold the decoded C struct
- * @in_buf: Buffer containing the QMI message to be decoded
- * @in_buf_len: Length of the QMI message to be decoded
- * @dec_level: Decode level to indicate the depth of the nested structure,
- *             within the main structure, being decoded
- *
- * Return: The number of bytes of decoded information on success, negative
- * errno on error.
- */
+
+
+
+
+
+
+
+
+
+
+
+
 static int qmi_decode(struct qmi_elem_info *ei_array, void *out_c_struct,
 		      const void *in_buf, uint32_t in_buf_len,
 		      int dec_level)
@@ -666,10 +637,10 @@ static int qmi_decode(struct qmi_elem_info *ei_array, void *out_c_struct,
 				continue;
 			}
 		} else {
-			/*
-			 * No length information for elements in nested
-			 * structures. So use remaining decodable buffer space.
-			 */
+
+
+
+
 			tlv_len = in_buf_len - decoded_bytes;
 		}
 
@@ -743,17 +714,17 @@ static int qmi_decode(struct qmi_elem_info *ei_array, void *out_c_struct,
 	return decoded_bytes;
 }
 
-/**
- * qmi_encode_message() - Encode C structure as QMI encoded message
- * @type:	Type of QMI message
- * @msg_id:	Message ID of the message
- * @len:	Passed as max length of the message, updated to actual size
- * @txn_id:	Transaction ID
- * @ei:		QMI message descriptor
- * @c_struct:	Reference to structure to encode
- *
- * Return: Buffer with encoded message, or negative ERR_PTR() on error
- */
+
+
+
+
+
+
+
+
+
+
+
 ssize_t qmi_encode_message(struct qrtr_packet *pkt, int type, int msg_id,
 			   int txn_id, const void *c_struct,
 			   struct qmi_elem_info *ei)
@@ -762,7 +733,7 @@ ssize_t qmi_encode_message(struct qrtr_packet *pkt, int type, int msg_id,
 	ssize_t msglen = 0;
 	int ret;
 
-	/* Check the possibility of a zero length QMI message */
+
 	if (!c_struct) {
 		ret = qmi_calc_min_msg_len(ei, 1);
 		if (ret) {
@@ -775,7 +746,7 @@ ssize_t qmi_encode_message(struct qrtr_packet *pkt, int type, int msg_id,
 	if (pkt->data_len < sizeof(*hdr))
 		return -EMSGSIZE;
 
-	/* Encode message, if we have a message */
+
 	if (c_struct) {
 		msglen = qmi_encode(ei, (void*)((char*)pkt->data + sizeof(*hdr)), c_struct,
 				    pkt->data_len - sizeof(*hdr), 1);
@@ -808,16 +779,16 @@ int qmi_decode_header(const struct qrtr_packet *pkt, unsigned int *msg_id)
 	return 0;
 }
 
-/**
- * qmi_decode_message() - Decode QMI encoded message to C structure
- * @buf:	Buffer with encoded message
- * @len:	Amount of data in @buf
- * @ei:		QMI message descriptor
- * @c_struct:	Reference to structure to decode into
- *
- * Return: The number of bytes of decoded information on success, negative
- * errno on error.
- */
+
+
+
+
+
+
+
+
+
+
 int qmi_decode_message(void *c_struct, unsigned int *txn,
 		       const struct qrtr_packet *pkt,
 		       int type, int id, struct qmi_elem_info *ei)
@@ -842,7 +813,7 @@ int qmi_decode_message(void *c_struct, unsigned int *txn,
 	return qmi_decode(ei, c_struct, (void*)((char*)pkt->data + sizeof(*hdr)), pkt->data_len - sizeof(*hdr), 1);
 }
 
-/* Common header in all QMI responses */
+
 struct qmi_elem_info qmi_response_type_v01_ei[] = {
 	{
 		.data_type	= QMI_SIGNED_2_BYTE_ENUM,

@@ -23,7 +23,7 @@ service wpa_supplicant /system/bin/wpa_supplicant -Dnl80211 -iwlan0 -dd -O/tmp/r
     disabled
     seclabel u:r:recovery:s0
 
-# Serve the recovery MAC locally instead of waiting for the offline modem DMS.
+
 service aera-infiniti-wlan-mac /system/bin/aera-infiniti-wlan-mac
     class core
     disabled

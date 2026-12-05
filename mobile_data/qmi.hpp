@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: Apache-2.0 */
 #pragma once
 #include <sys/socket.h>
 #include <poll.h>
@@ -89,7 +88,7 @@ inline std::vector<Endpoint> Discover(const std::atomic<bool> *cancel=nullptr,bo
     if(from.node!=local.node||from.port!=local.port||b.size()!=20||U32(b.data())!=4)continue;
     Endpoint e{U32(&b[4]),U32(&b[8]),U32(&b[12]),U32(&b[16])};
     if(e.service==0&&e.node==0&&e.port==0)return out;
-    // Never mistake a local WLAN helper advertising DMS for the real modem.
+
     if(include_local||e.node!=local.node)out.push_back(e);
   }
 }

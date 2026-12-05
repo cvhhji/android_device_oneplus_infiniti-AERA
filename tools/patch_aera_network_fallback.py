@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Connect bounded GitHub endpoint recovery to the native browser bridge."""
 from pathlib import Path
 import sys
 
@@ -22,10 +21,10 @@ def main() -> None:
     declarations = header.read_text(encoding='utf-8')
     session = source.read_text(encoding='utf-8')
     jail_text = jail.read_text(encoding='utf-8')
-    if '// AERA bounded GitHub endpoint recovery' in ui:
+    if 'std::thread network_worker;' in ui:
         if ('const std::string &LastUrl()' not in declarations or
-                '// AERA endpoint recovery with header probes.' not in ui or
-                '// AERA bounded browser task budget' not in jail_text):
+                'bool BrowserNetworkError(' not in ui or
+                'const rlim_t process_limit = browser ? 512U : 192U;' not in jail_text):
             raise SystemExit('Partially applied browser network fallback')
         print('Browser GitHub endpoint fallback already applied.')
         return

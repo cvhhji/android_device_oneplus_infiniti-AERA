@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "name": "infiniti",
+  "phases": {
+    "firmware": {
+      "partitions": [
+        {"name": "modem", "filesystems": ["vfat"]}
+      ],
+      "copies": [
+        {"source": "modem", "path": ".", "to": "modem"}
+      ],
+      "allowed_targets": ["/firmware", "/vendor/firmware_mnt"],
+      "bindings": [
+        {"from": "modem", "to": "/firmware"},
+        {"from": "modem", "to": "/vendor/firmware_mnt"}
+      ]
+    },
+    "post-decrypt": {
+      "ram_links": [
+        {"prefix": "/vendor/firmware_mnt", "phase": "firmware", "path": "modem"},
+        {"prefix": "/firmware", "phase": "firmware", "path": "modem"}
+      ],
+      "partitions": [
+        {"name": "vendor", "filesystems": ["erofs", "ext4"]},
+        {"name": "system", "filesystems": ["erofs", "ext4"], "content_roots": ["system", "."]},
+        {"name": "odm", "filesystems": ["erofs", "ext4"]},
+        {"name": "dsp", "filesystems": ["ext4"]}
+      ],
+      "copies": [
+        {"source": "vendor", "path": "lib64", "to": "vendor/lib64"},
+        {"source": "system", "paths": ["system/lib64/libbinder.so", "lib64/libbinder.so"], "to": "system/lib64/libbinder.so"},
+        {"source": "system", "paths": ["system/lib64/libbinder_ndk.so", "lib64/libbinder_ndk.so"], "to": "system/lib64/libbinder_ndk.so"},
+        {"source": "system", "paths": ["system/lib64/libc++.so", "lib64/libc++.so"], "to": "system/lib64/libc++.so"},
+        {"source": "odm", "path": "bin/hw/vendor.oplus.hardware.charger-V*-service", "to": "odm/bin/hw", "contents": true},
+        {"source": "vendor", "path": "etc/seccomp_policy/vendor.qti.hardware.dsp.policy", "to": "vendor/etc/seccomp_policy/vendor.qti.hardware.dsp.policy"},
+        {"source": "vendor", "path": "etc/acdbdata", "to": "vendor/etc/acdbdata", "optional": true},
+        {"source": "vendor", "path": "etc/audio", "to": "vendor/etc/audio"},
+        {"source": "vendor", "path": "etc/card-defs.xml", "to": "vendor/etc/card-defs.xml", "optional": true},
+        {"source": "vendor", "path": "etc/mem_logger_config.xml", "to": "vendor/etc/mem_logger_config.xml", "optional": true},
+        {"source": "vendor", "path": "firmware", "to": "vendor/firmware", "optional": true},
+        {"source": "odm", "path": "etc/acdbdata", "to": "odm/etc/acdbdata"},
+        {"source": "odm", "path": "etc/mixer_paths.xml", "to": "odm/etc/mixer_paths.xml"},
+        {"source": "odm", "path": "etc/resourcemanager.xml", "to": "odm/etc/resourcemanager.xml"},
+        {"source": "odm", "path": "etc/usecaseKvManager.xml", "to": "odm/etc/usecaseKvManager.xml"},
+        {"source": "odm", "path": "lib/rfsa/adsp", "to": "odm/lib/rfsa/adsp"},
+        {"source": "odm", "path": "firmware/tfa98xx.cnt", "to": "odm/firmware/tfa98xx.cnt"},
+        {"source": "odm", "path": "firmware/fastchg", "to": "odm/firmware/fastchg", "optional": true},
+        {"source": "odm", "path": "firmware/uff_*", "to": "odm/firmware", "contents": true, "optional": true},
+        {"source": "dsp", "path": ".", "to": "dsp"}
+      ],
+      "elf_roots": [
+        {"source": "vendor", "path": "lib64/libagmipcservice.so"},
+        {"source": "vendor", "path": "lib64/libpalipcservice.so"},
+        {"source": "odm", "path": "bin/hw/vendor.oplus.hardware.charger-V*-service"},
+        {"source": "odm", "path": "lib64/libGaiaClient_vnd.so", "optional": true},
+        {"source": "odm", "path": "lib64/libosenseaidlhalclient.so", "optional": true},
+        {"source": "odm", "path": "lib64/vendor.oplus.hardware.charger-V*-ndk.so", "optional": true},
+        {"source": "odm", "path": "lib64/vendor.oplus.hardware.stability.oplus_project-V*-ndk.so", "optional": true},
+        {"provided": "/vendor/bin/aera-pd-mapper"},
+        {"provided": "/vendor/bin/aera-dspservice"},
+        {"provided": "/vendor/bin/aera-audioadsprpcd"}
+      ],
+      "library_search": [
+        {"snapshot": "system/lib64"},
+        {"source": "vendor", "path": "lib64"},
+        {"source": "odm", "path": "lib64"},
+        {"provided": "/vendor/lib64"},
+        {"provided": "/system/lib64"}
+      ],
+      "private_mounts": ["/odm"],
+      "allowed_targets": ["/vendor/aera-stock-lib64", "/vendor/aera-stock-odm-lib64", "/vendor/aera-audio-abi", "/vendor/etc", "/vendor/lib/rfsa/adsp", "/vendor/dsp", "/odm/firmware", "/odm/etc/acdbdata"],
+      "bindings": [
+        {"from": "vendor/lib64", "to": "/vendor/aera-stock-lib64"},
+        {"from": "odm/lib64", "to": "/vendor/aera-stock-odm-lib64"},
+        {"from": "system/lib64/libbinder.so", "to": "/vendor/aera-audio-abi/libbinder.so"},
+        {"from": "system/lib64/libbinder_ndk.so", "to": "/vendor/aera-audio-abi/libbinder_ndk.so"},
+        {"from": "system/lib64/libc++.so", "to": "/vendor/aera-audio-abi/libc++.so"},
+        {"from": "vendor/etc/seccomp_policy/vendor.qti.hardware.dsp.policy", "to": "/vendor/etc/seccomp_policy/vendor.qti.hardware.dsp.policy"},
+        {"from": "vendor/etc/acdbdata", "to": "/vendor/etc/acdbdata", "optional": true},
+        {"from": "vendor/etc/audio", "to": "/vendor/etc/audio"},
+        {"from": "odm/etc/acdbdata", "to": "/odm/etc/acdbdata"},
+        {"from": "odm/etc/mixer_paths.xml", "to": "/vendor/etc/mixer_paths_canoe_mtp.xml"},
+        {"from": "odm/etc/resourcemanager.xml", "to": "/vendor/etc/resourcemanager_canoe_mtp.xml"},
+        {"from": "odm/etc/usecaseKvManager.xml", "to": "/vendor/etc/usecaseKvManager.xml"},
+        {"from": "vendor/etc/audio/sku_canoe/plugin_manager.xml", "to": "/vendor/etc/plugin_manager.xml"},
+        {"from": "vendor/etc/card-defs.xml", "to": "/vendor/etc/card-defs.xml", "optional": true},
+        {"from": "vendor/etc/mem_logger_config.xml", "to": "/vendor/etc/mem_logger_config.xml", "optional": true},
+        {"from": "odm/lib/rfsa/adsp", "to": "/vendor/lib/rfsa/adsp"},
+        {"from": "odm/firmware/tfa98xx.cnt", "to": "/odm/firmware/tfa98xx.cnt"},
+        {"from": "odm/firmware/fastchg", "to": "/odm/firmware/fastchg", "optional": true},
+        {"from": "odm/firmware/uff_*", "to": "/odm/firmware", "contents": true, "optional": true},
+        {"from": "dsp", "to": "/vendor/dsp"}
+      ]
+    }
+  }
+}

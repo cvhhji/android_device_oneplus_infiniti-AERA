@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Use the recovery's verified HTTPS transport for the upstream font library."""
 
 from pathlib import Path
 import sys
@@ -18,8 +17,8 @@ def main() -> None:
     end = text.find("\n  return true;\n}", start)
     if start < 0 or end < 0 or 'executable, "wget"' not in text[start:end]:
         raise SystemExit("Upstream font downloader changed; review before applying")
-    # Leave the upstream metadata / font URL allowlist intact. Only replace
-    # transport and collection; JSON, size and FreeType validation still run.
+
+
     replacement = '''  // AERA Fontsource uses verified curl and isolated temporary files.
   char directory[] = "/tmp/aera-font-XXXXXX";
   if (!mkdtemp(directory)) { error = "Download failed"; return false; }
@@ -47,7 +46,7 @@ def main() -> None:
   }'''
     text = ('#include "../../aera_https_download.hpp"\n'
             '#include <cstdlib>\n#include <fstream>\n#include <iterator>\n' + text)
-    # Include insertion changes offsets, so locate the preserved anchors again.
+
     start = text.index("  int output[2];")
     end = text.index("\n  return true;\n}", start)
     text = text[:start] + replacement + text[end:]

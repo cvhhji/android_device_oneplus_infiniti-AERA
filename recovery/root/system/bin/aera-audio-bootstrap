@@ -1,12 +1,15 @@
 #!/system/bin/sh
-# Copyright (C) 2026 AERA Recovery Project contributors
-# SPDX-License-Identifier: Apache-2.0
-#
-# Mount the installed Infiniti stock audio stack read-only and start the
-# services used by AERA's protected PAL playback path.
+
+
+
+
+
 
 PATH=/system/bin:/sbin
 export PATH
+if [ -x /system/bin/aera-runtime-stage ]; then
+    exec /system/bin/sh /vendor/bin/aera-audio-bootstrap-ram
+fi
 stock_root=/mnt/aera-stock
 vendor_root=${stock_root}/vendor
 system_root=${stock_root}/system
@@ -58,10 +61,24 @@ find_partition() {
     return 1
 }
 
+is_mounted() {
+    awk -v target="$1" '$5 == target { found = 1 } END { exit !found }' \
+        /proc/self/mountinfo
+}
+
+private_mount() {
+
+
+    mount -o private none "$1" || fail "could not isolate audio mount $1"
+}
+
 mount_read_only() {
     part="$1"
     target="$2"
-    grep -q " ${target} " /proc/mounts && return 0
+    if is_mounted "${target}"; then
+        private_mount "${target}"
+        return 0
+    fi
     source=""
     find_attempt=0
     while [ -z "${source}" ] && [ "${find_attempt}" -lt 100 ]; do
@@ -72,16 +89,20 @@ mount_read_only() {
     done
     [ -n "${source}" ] || return 1
     mount -t erofs -o ro "${source}" "${target}" 2>/dev/null || \
-        mount -t ext4 -o ro,noload "${source}" "${target}" 2>/dev/null
+        mount -t ext4 -o ro,noload "${source}" "${target}" 2>/dev/null || return 1
+
+
+
+    private_mount "${target}"
 }
 
 mount_read_only vendor "${vendor_root}" || fail "could not mount stock vendor"
 mount_read_only system "${system_root}" || fail "could not mount stock system"
 mount_read_only odm "${odm_root}" || fail "could not mount stock odm"
 
-# The dedicated slot-matched DSP partition carries AudioPD modules. Android
-# mounts it before audioadsprpcd starts and exposes the legacy /dsp alias.
-# Keep this after FBE/decryption, alongside the rest of the stock audio mounts.
+
+
+
 if ! grep -q ' /vendor/dsp ' /proc/mounts; then
     dsp="/dev/block/bootdevice/by-name/dsp${slot_suffix}"
     [ -b "${dsp}" ] || dsp="/dev/block/by-name/dsp${slot_suffix}"
@@ -89,14 +110,15 @@ if ! grep -q ' /vendor/dsp ' /proc/mounts; then
     mount -t ext4 -o ro,noload "${dsp}" /vendor/dsp || \
         fail "could not mount the DSP module partition"
 fi
+private_mount /vendor/dsp
 [ -e /dsp ] || ln -s /vendor/dsp /dsp || \
     fail "could not expose the stock /dsp path"
 
-# Qualcomm's audio processes are built against the framework Binder ABI from
-# the installed OP15 system. Recovery's Binder-NDK library is close enough to
-# load but is not compatible with the vendor-side Binder snapshot, causing
-# audioadsprpcd and dspservice to restart before AudioPD comes up. Expose only
-# the two ABI-matched Binder libraries rather than overlaying /system.
+
+
+
+
+
 system_lib64="${system_root}/system/lib64"
 [ -f "${system_lib64}/libbinder.so" ] || system_lib64="${system_root}/lib64"
 bind_file_read_only() {
@@ -105,17 +127,18 @@ bind_file_read_only() {
     [ -f "${source_file}" ] || fail "missing stock file ${source_file}"
     [ -e "${target_file}" ] || touch "${target_file}" || \
         fail "could not create bind target ${target_file}"
-    if ! grep -q " ${target_file} " /proc/mounts; then
+    if ! is_mounted "${target_file}"; then
         mount -o bind "${source_file}" "${target_file}" || \
             fail "could not bind ${source_file}"
         mount -o remount,bind,ro "${target_file}" 2>/dev/null
     fi
+    private_mount "${target_file}"
 }
 bind_file_read_only "${system_lib64}/libbinder.so" \
     "${audio_abi}/libbinder.so"
 bind_file_read_only "${system_lib64}/libbinder_ndk.so" \
     "${audio_abi}/libbinder_ndk.so"
-# The TFA speaker codec requests its device-matched tuning container from ODM.
+
 bind_file_read_only "${odm_root}/firmware/tfa98xx.cnt" \
     "/odm/firmware/tfa98xx.cnt"
 if [ -d "${odm_root}/firmware/fastchg" ] && \
@@ -128,18 +151,18 @@ bind_file_read_only \
     "${vendor_root}/etc/seccomp_policy/vendor.qti.hardware.dsp.policy" \
     "/vendor/etc/seccomp_policy/vendor.qti.hardware.dsp.policy"
 
-# Keep AERA's vendor tree and GPU userspace visible. Qualcomm's matching
-# library directory is exposed under /vendor so the vendor linker namespace
-# accepts it, without overlaying /vendor or disturbing a running/restarted UI.
+
+
+
 if ! grep -q ' /vendor/aera-stock-lib64 ' /proc/mounts; then
     mount -o bind "${vendor_root}/lib64" /vendor/aera-stock-lib64 || \
         fail "could not expose the installed stock audio libraries"
     mount -o remount,bind,ro /vendor/aera-stock-lib64 2>/dev/null
 fi
 
-# The modem partition owns the ADSP images and service-locator JSON files.
-# Recovery normally unmounts it after the PMIC bootstrap, so restore it for
-# the long-lived audio DSP and expose the path expected by Qualcomm userspace.
+
+
+
 if ! grep -q ' /firmware ' /proc/mounts; then
     modem="/dev/block/bootdevice/by-name/modem${slot_suffix}"
     [ -b "${modem}" ] || modem="/dev/block/by-name/modem${slot_suffix}"
@@ -148,12 +171,13 @@ if ! grep -q ' /firmware ' /proc/mounts; then
         fail "could not mount the ADSP firmware partition"
 fi
 if ! grep -q ' /vendor/firmware_mnt ' /proc/mounts; then
+    private_mount /firmware
     mount -o bind /firmware /vendor/firmware_mnt || \
         fail "could not expose ADSP firmware to stock vendor"
 fi
 
-# AGM prefers the device-specific ODM calibration database. Recovery already
-# owns /odm as a rootfs directory, so expose only the required stock subtree.
+
+
 [ -d "${odm_root}/etc/acdbdata" ] || \
     fail "missing stock ODM audio calibration database"
 mkdir -p /odm/etc/acdbdata
@@ -163,7 +187,7 @@ if ! grep -q ' /odm/etc/acdbdata ' /proc/mounts; then
     mount -o remount,bind,ro /odm/etc/acdbdata 2>/dev/null
 fi
 
-# Keep the vendor calibration files available for codecs which use them.
+
 if [ -d "${vendor_root}/etc/acdbdata" ] && \
    ! grep -q ' /vendor/etc/acdbdata ' /proc/mounts; then
     mount -o bind "${vendor_root}/etc/acdbdata" /vendor/etc/acdbdata || \
@@ -175,9 +199,9 @@ if [ -d "${vendor_root}/etc/audio" ] && \
         fail "could not expose the stock audio service configuration"
 fi
 
-# Infiniti's ODM files add the TFA route and Oplus speaker protection to the
-# generic Canoe PAL configuration. Recovery does not publish the vendor SKU,
-# so PAL selects the files exposed directly under /vendor/etc.
+
+
+
 for config in mixer_paths resourcemanager; do
     bind_file_read_only "${odm_root}/etc/${config}.xml" \
         "/vendor/etc/${config}_canoe_mtp.xml"
@@ -187,8 +211,8 @@ bind_file_read_only "${odm_root}/etc/usecaseKvManager.xml" \
 bind_file_read_only "${vendor_root}/etc/audio/sku_canoe/plugin_manager.xml" \
     "/vendor/etc/plugin_manager.xml"
 
-# Oplus speaker processing is loaded into AudioPD on demand. These device-only
-# DSP modules live in ODM, while adsprpc searches the legacy vendor RFSA path.
+
+
 if ! grep -q ' /vendor/lib/rfsa/adsp ' /proc/mounts; then
     mount -o bind "${odm_root}/lib/rfsa/adsp" /vendor/lib/rfsa/adsp || \
         fail "could not expose the stock ODM AudioPD modules"
@@ -200,6 +224,14 @@ for config in card-defs.xml mem_logger_config.xml; do
     if [ -f "${source_config}" ] && [ -f "${target_config}" ]; then
         bind_file_read_only "${source_config}" "${target_config}"
     fi
+done
+
+
+
+for target in /firmware /vendor/firmware_mnt /vendor/aera-stock-lib64 \
+    /odm/firmware/fastchg /odm/etc/acdbdata /vendor/etc/acdbdata \
+    /vendor/etc/audio /vendor/lib/rfsa/adsp; do
+    is_mounted "${target}" && private_mount "${target}"
 done
 
 mkdir -p /data/vendor/audio/acdbdata/delta /data/vendor/audio_dsp
@@ -249,9 +281,21 @@ start_adsp() {
         fail "the ADSP did not enter the running state"
 }
 
-# These must precede the SPF/machine probe. In particular audioadsprpcd
-# creates Qualcomm's audiopd and its APM endpoint. Running it through init
-# also gives it the stock SELinux domain instead of recovery/su.
+
+
+
+charger_service=""
+for charger_version in 12 11 10; do
+    candidate="${odm_root}/bin/hw/vendor.oplus.hardware.charger-V${charger_version}-service"
+    if [ -x "${candidate}" ]; then
+        charger_service="${candidate}"
+        break
+    fi
+done
+[ -n "${charger_service}" ] || fail "installed firmware has no supported charger HAL (V10/V11/V12)"
+ln -sf "${charger_service}" /vendor/bin/aera-oplus-charger || \
+    fail "could not select the installed charger HAL"
+echo "AERA audio: using charger HAL V${charger_version}"
 start_init_service aera-oplus-charger required
 start_init_service aera-pd-mapper required
 start_init_service aera-dspservice required
@@ -259,16 +303,16 @@ start_init_service aera-audioadsprpcd required
 start_adsp
 
 attempt=0
-# card 100 is tinyalsa's virtual AGM plugin id; the kernel machine card itself
-# is allocated a normal ALSA index (normally controlC0).
+
+
 while [ ! -e /dev/snd/controlC0 ] && [ "${attempt}" -lt 200 ]; do
     attempt=$((attempt + 1))
     sleep 0.1
 done
 [ -e /dev/snd/controlC0 ] || fail "the Qualcomm machine sound card did not register"
 
-# The init service owns the stock-library environment. Do not export it here:
-# recovery's toolbox/getprop/setprop require AERA's matching system libraries.
+
+
 start_init_service aera-agm-service required
 
 echo "AERA audio: Infiniti AGM backend is ready"

@@ -72,19 +72,19 @@ enum qmi_array_type {
 	VAR_LEN_ARRAY,
 };
 
-/**
- * struct qmi_elem_info - describes how to encode a single QMI element
- * @data_type:  Data type of this element.
- * @elem_len:   Array length of this element, if an array.
- * @elem_size:  Size of a single instance of this data type.
- * @array_type: Array type of this element.
- * @tlv_type:   QMI message specific type to identify which element
- *              is present in an incoming message.
- * @offset:     Specifies the offset of the first instance of this
- *              element in the data structure.
- * @ei_array:   Null-terminated array of @qmi_elem_info to describe nested
- *              structures.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
 struct qmi_elem_info {
 	enum qmi_elem_type data_type;
 	uint32_t elem_len;
@@ -108,11 +108,11 @@ struct qmi_elem_info {
 #define QMI_ERR_INCOMPATIBLE_STATE_V01          90
 #define QMI_ERR_NOT_SUPPORTED_V01               94
 
-/**
- * qmi_response_type_v01 - common response header (decoded)
- * @result:     result of the transaction
- * @error:      error value, when @result is QMI_RESULT_FAILURE_V01
- */
+
+
+
+
+
 struct qmi_response_type_v01 {
 	uint16_t result;
 	uint16_t error;
@@ -149,7 +149,7 @@ ssize_t qmi_encode_message(struct qrtr_packet *pkt, int type, int msg_id,
 			   int txn_id, const void *c_struct,
 			   struct qmi_elem_info *ei);
 
-/* Initial kernel header didn't expose these */
+
 #ifndef QRTR_NODE_BCAST
 
 #define QRTR_NODE_BCAST 0xffffffffu
@@ -190,7 +190,7 @@ struct qrtr_ctrl_pkt {
 #endif
 
 #ifdef __cplusplus
-}  /* extern "C" */
+}
 #endif
 
 #endif

@@ -1,8 +1,3 @@
-// AERA endpoint recovery with header probes.
-// Network work stays outside LVGL and outside the signed WebKit runtime.
-// A public HTTPS probe verifies a DNS candidate before a temporary hosts entry
-// is used. Restarting the isolated worker discards its failed DNS/connection
-// cache; cookies and the verified on-disk engine stay in their existing paths.
 bool BrowserNetworkError(std::string error) {
   for (char &c : error) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
   if (error.find("certificat") != std::string::npos ||
@@ -42,7 +37,7 @@ bool BrowserNetworkTick(WebScene *s, bool visible) {
     ResetBrowserTouches(s);
     lv_image_set_src(s->image, nullptr);
     lv_image_cache_drop(&s->descriptor);
-    // The immutable LVGL image header is reused by the replacement session.
+
     s->descriptor.data = nullptr;
     s->showing_web = false;
     lv_obj_add_flag(s->viewport, LV_OBJ_FLAG_HIDDEN);
@@ -94,7 +89,7 @@ bool BrowserNetworkTick(WebScene *s, bool visible) {
     const auto old = aera_network::Cached(host);
     aera_network::Forget(host);
     const std::string probe = runtime + "/.network-probe";
-    // Probe only the public origin, excluding paths, tokens and cookies.
+
     const std::string public_url = "https://" + host + "/";
     const auto primary = aera_network::PrimaryAddresses(
         url, aera_network::BrowserResolverPath(runtime), cancelled);
@@ -113,8 +108,8 @@ bool BrowserNetworkTick(WebScene *s, bool visible) {
       ++attempts;
       fprintf(stderr, "AERA browser network: probing public origin %s endpoint %s\n",
               host.c_str(), candidate.ip.c_str());
-      // A slow home-page body must not discard a TLS-verified alternate route.
-      // Only this origin probe uses HEAD; signed payloads still use full GET.
+
+
       if (aera_https::Download(public_url, probe, 2 * 1024 * 1024, 0,
               [](uint64_t) {}, cancelled, 1, 8000, host, candidate, false, true) &&
           aera_network::Cached(host).ip == candidate.ip && !cancelled()) {

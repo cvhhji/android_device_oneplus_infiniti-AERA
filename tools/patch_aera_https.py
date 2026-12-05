@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Install a bounded, certificate-verifying transport in AERA cloud sources."""
 
 from pathlib import Path
 import sys
@@ -31,7 +30,7 @@ def main() -> None:
     plugins = replace_function(
         plugins,
         "bool DownloadSingleUrl(",
-        "// Match prepare_aera_plugin_parts.py.",
+        "bool DownloadGiteePluginParts(",
         '''bool DownloadSingleUrl(const std::string &url, const std::string &path,
                        uint64_t limit, Progress *progress = nullptr,
                        unsigned progress_start = 0, unsigned progress_end = 0,

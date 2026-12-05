@@ -1,27 +1,8 @@
-#
-#	This file is part of the OrangeFox Recovery Project
-# 	Copyright (C) 2020-2025 The OrangeFox Recovery Project
-#
-#	OrangeFox is free software: you can redistribute it and/or modify
-#	it under the terms of the GNU General Public License as published by
-#	the Free Software Foundation, either version 3 of the License, or
-#	any later version.
-#
-#	OrangeFox is distributed in the hope that it will be useful,
-#	but WITHOUT ANY WARRANTY; without even the implied warranty of
-#	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#	GNU General Public License for more details.
-#
-# 	This software is released under GPL version 3 or any later version.
-#	See <http://www.gnu.org/licenses/>.
-#
-# 	Please maintain this if you use this script or any part of it
-#
 FDEVICE="infiniti"
 
 aera_get_target_device() {
 local chkdev=$(echo "$BASH_SOURCE" | grep -w $FDEVICE)
-   if [ -n "$chkdev" ]; then 
+   if [ -n "$chkdev" ]; then
       AERA_BUILD_DEVICE="$FDEVICE"
    else
       chkdev=$(set | grep BASH_ARGV | grep -w $FDEVICE)
@@ -52,20 +33,19 @@ if [ "$1" = "$FDEVICE" -o "$AERA_BUILD_DEVICE" = "$FDEVICE" ]; then
 	export AERA_VIRTUAL_AB_DEVICE=1
 	export AERA_ALLOW_EARLY_SETTINGS_LOAD=1
 	export AERA_USE_UPDATED_MAGISKBOOT=1
-	# Keep magiskboot for image repacking, but do not bundle the Magisk addon.
+
 	export AERA_DELETE_MAGISK_ADDON=1
 	export AERA_USE_FSCK_EROFS_BINARY=1
 	export AERA_USE_PATCHELF_BINARY=1
 	export AERA_SETTINGS_ROOT_DIRECTORY=/data/recovery
 	export AERA_MISCELLANEOUS_ROOT_DIRECTORY=/sdcard
 
-	# For OnePlus 15
+
 	export TARGET_DEVICE_ALT="PLK110,OP611FL1,OP60FFL1,CPH2745,CPH2747,CPH2749"
 	export AERA_TARGET_DEVICES="$TARGET_DEVICE_ALT"
 	export AERA_USE_DMSETUP=1
 	export AERA_ENABLE_ROOT_MANAGER=1
 	export AERA_ENABLE_MOBILE_DATA=1
-	# AERA begins at R1.0; do not append a legacy maintainer patch suffix.
+
 	unset AERA_MAINTAINER_PATCH_VERSION
 fi
-#

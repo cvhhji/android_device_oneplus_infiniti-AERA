@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: Apache-2.0 */
 #include <sys/stat.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -29,7 +28,7 @@ int sanitize_path(const char *path)
     return -1;
 }
 
-// Resolve every component without following symlinks; writes are RAM-only.
+
 static int open_beneath(const char *root, const char *relative, int flags, int create_dirs)
 {
     char copy[2048];
@@ -87,6 +86,7 @@ int translate_open(const char *path, int flags)
     const char *configured = getenv("AERA_CELLULAR_FIRMWARE");
     const char *roots[] = { configured ? configured : "/firmware/image",
                            "/vendor/firmware_mnt/image", "/vendor/firmware",
+                           "/tmp/aera-runtime/infiniti/post-decrypt/vendor/firmware",
                            "/mnt/aera-stock/vendor/firmware" };
     for (size_t p = 0; p < sizeof(prefixes) / sizeof(prefixes[0]); ++p) {
         if (strncmp(path, prefixes[p], strlen(prefixes[p])))
@@ -96,6 +96,9 @@ int translate_open(const char *path, int flags)
             return -1;
         }
         for (size_t r = 0; r < sizeof(roots) / sizeof(roots[0]); ++r) {
+            if (access("/system/bin/aera-runtime-stage", X_OK) == 0 &&
+                strcmp(roots[r], "/mnt/aera-stock/vendor/firmware") == 0)
+                continue;
             int fd = open_beneath(roots[r], path + strlen(prefixes[p]), O_RDONLY, 0);
             if (fd >= 0)
                 return fd;

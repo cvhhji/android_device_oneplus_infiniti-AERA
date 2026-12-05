@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: Apache-2.0 */
 #include "aera_mobile/client.hpp"
 #include "qmi.hpp"
 #include "sim.hpp"
@@ -80,9 +79,9 @@ bool Write(const std::string &path,const std::string &value,int flags=O_WRONLY,m
   return true;
 }
 void Diagnostic(const std::string &message) {
-  // init directs the provider's stderr to /dev/null. Keep a bounded private
-  // RAM log; callers pass stages and numeric protocol state, never SIM IDs,
-  // APNs, PINs, credentials, or arbitrary raw QMI replies.
+
+
+
   std::lock_guard<std::mutex> lock(diagnostic_mutex);
   Fd fd(open((std::string(kDirectory)+"/provider.log").c_str(),
       O_WRONLY|O_CREAT|O_APPEND|O_CLOEXEC|O_NOFOLLOW,0600));
@@ -179,6 +178,10 @@ void Module(const std::string &name) {
   if(access(("/sys/module/"+name).c_str(),F_OK)==0)return;
   for(const auto &root:{"/tmp/vendor_dlkm/lib/modules","/vendor_dlkm/lib/modules",
       "/tmp/vendor/lib/modules","/vendor/lib/modules","/lib/modules"}) {
+    if(access("/system/bin/aera-runtime-stage",X_OK)==0) {
+      struct statfs fs{};
+      if(statfs(root,&fs)!=0||(fs.f_type!=0x01021994&&fs.f_type!=0x858458f6))continue;
+    }
     Fd fd(open((std::string(root)+"/"+name+".ko").c_str(),O_RDONLY|O_CLOEXEC));
     if(fd.get()<0)continue;
     if(syscall(SYS_finit_module,fd.get(),"",0)==0||errno==EEXIST)return;
@@ -358,7 +361,7 @@ struct Session {
           status["pin_result"]["request"]=request;status["pin_result"]["id"]=identity;
           status["pin_result"]["outcome"]=outcome;SaveLocked();
         }
-        // Even on a transport timeout, only query status; never resend a PIN.
+
         CheckCancelled();
       }
       Delay(500);
@@ -392,6 +395,12 @@ struct Session {
     for(const auto &path:{"/firmware/image","/vendor/firmware_mnt/image"}) {
       if(access((std::string(path)+"/modem.mdt").c_str(),R_OK)==0){firmware=path;break;}
     }
+    if(access("/system/bin/aera-runtime-stage",X_OK)==0) {
+      struct statfs fs{};
+      if(firmware.empty()||statfs(firmware.c_str(),&fs)!=0||
+          (fs.f_type!=0x01021994&&fs.f_type!=0x858458f6))
+        throw std::runtime_error("RAM firmware preparation did not complete; reboot recovery");
+    }
     if(firmware.empty()) {
       char suffix[PROPERTY_VALUE_MAX]{};property_get("ro.boot.slot_suffix",suffix,"");
       if(strcmp(suffix,"_a")&&strcmp(suffix,"_b")&&suffix[0])throw std::runtime_error("Invalid boot slot");
@@ -413,8 +422,8 @@ struct Session {
   }
   void Dns() {
     if(WifiConnected()) { RestoreDns();return; }
-    // AERA's Wi-Fi-off path can retain a default route. Delete only routes
-    // belonging to a WLAN whose carrier is down, never another active link.
+
+
     std::istringstream routes(Read("/proc/net/route"));std::string line;
     while(std::getline(routes,line)) {
       std::istringstream fields(line);std::string iface,destination,gateway;
@@ -432,8 +441,8 @@ struct Session {
       throw std::runtime_error("Unsupported recovery resolver file");
     old_resolv_exists=existing==0;
     struct statfs fs{};
-    // A clean recovery boot may not have a resolver yet. Validate the RAM
-    // parent in that case, then create the file instead of rejecting it.
+
+
     if(statfs(old_resolv_exists?"/etc/resolv.conf":"/etc",&fs)||
         (static_cast<unsigned long>(fs.f_type)!=0x01021994UL&&static_cast<unsigned long>(fs.f_type)!=0x858458f6UL))
       throw std::runtime_error("Resolver configuration is not in volatile recovery memory");
@@ -450,7 +459,7 @@ struct Session {
     if(!dns_owned)return;
     if(Read("/etc/resolv.conf")==own_resolv) {
       if(old_resolv_exists)Write("/etc/resolv.conf",old_resolv+"\n",O_WRONLY|O_TRUNC);
-      // Keep the inode stable for read-only resolver mounts in plugin jails.
+
       else Write("/etc/resolv.conf","",O_WRONLY|O_TRUNC);
     }
     char value[PROPERTY_VALUE_MAX];
@@ -459,7 +468,7 @@ struct Session {
     dns_owned=false;
   }
   void WatchNetwork() {
-    // Route/DNS handover must not wait for NAS/WDS requests to finish.
+
     network_worker=std::thread([this] {
       try {
         while(!network_stop.load()&&!cancel.load()) {
@@ -496,8 +505,8 @@ struct Session {
       name=operator_cache_name;source=operator_cache_source;
       (*evidence)["cached"]=true;
     }else if(now>=next_operator_query) {
-      // The secondary subscription can retain the primary's legacy PLMN with
-      // an empty name. Query this NAS client using its current system-info ID.
+
+
       next_operator_query=now+std::chrono::seconds(30);
       if(network.valid()) {
         Bytes identity;Put16(identity,static_cast<uint16_t>(std::stoul(network.mcc)));
@@ -592,9 +601,9 @@ struct Session {
     int selected=requested;
     std::string source=requested?"explicit":"";
     if(!selected) {
-      // A new WDS client can report DEFAULT (0), which is not proof of SIM 1.
-      // Read the modem's default data subscription without changing its
-      // persistent dual-standby or 4G/5G preferences.
+
+
+
       for(int attempt=0;attempt<8&&!selected;++attempt) {
         try {
           const auto preference=nas->Call(0x5c,{},3,&cancel);
@@ -621,8 +630,8 @@ struct Session {
     const auto bound=wds->Call(0xb0,{},6,&cancel);const auto &actual=Field(bound,0x10);
     if(actual.size()!=4||U32(actual.data())!=static_cast<uint32_t>(selected))
       throw std::runtime_error("The modem did not select the requested data SIM");
-    // Both registration and the data call must use the same concrete
-    // subscription, including when the UI requested Default.
+
+
     Bytes nas_binding;Tlv(nas_binding,1,{static_cast<uint8_t>(selected-1)});
     nas->Call(0x45,nas_binding,6,&cancel);
     operator_subscription=selected;
@@ -644,8 +653,8 @@ struct Session {
       return configured;
     }
     std::string apn,source;
-    // The selected subscription's default 3GPP data profile is usable on NR
-    // too. The LTE attach reply alone can be empty on a non-LTE connection.
+
+
     try {
       Bytes query;Tlv(query,1,{0,0});
       const auto selected=wds->Call(0x49,query,5,&cancel);const auto &index=Field(selected,1);
@@ -654,8 +663,8 @@ struct Session {
         const auto settings=wds->Call(0x2b,request,5,&cancel);
         const auto &value=Field(settings,0x14),&disabled=Field(settings,0x2f),&type=Field(settings,0xdd);
         const std::string candidate(value.begin(),value.end());
-        // Do not choose a profile explicitly disabled or marked exclusively
-        // for IMS/MMS/emergency use. Never change or create modem profiles.
+
+
         if(ValidApn(candidate)&&(disabled.empty()||(disabled.size()==1&&!disabled[0]))&&
             (type.empty()||(type.size()==8&&(U32(type.data())&1)))) {
           apn=candidate;source="default-profile";*profile=index[0];
@@ -714,8 +723,8 @@ struct Session {
         if(!restoring)CheckCancelled();
         Diagnostic(std::string("radio-mode ")+action+" readback unavailable");
       }
-      // NAS acknowledges the request before Get System Selection Preference
-      // necessarily reflects it. Poll only; never replay an accepted write.
+
+
       if(restoring)std::this_thread::sleep_for(std::chrono::milliseconds(250));
       else Delay(250);
     }
@@ -745,13 +754,13 @@ struct Session {
     Bytes mode;Put16(mode,desired);
     Bytes order=saved_acquisition_order;
     const auto nr=std::find(order.begin()+1,order.end(),12);
-    // NAS requires the complete original acquisition list, even in NR-only
-    // mode. Reorder it without removing LTE/legacy entries or changing bands.
+
+
     std::rotate(order.begin()+1,nr,nr+1);
     if(mode!=saved_radio_mode||order!=saved_acquisition_order) {
       Bytes request;Tlv(request,0x11,mode);Tlv(request,0x1e,order);
-      Tlv(request,0x17,{0}); // POWER_CYCLE, never a permanent/NV preference.
-      // A timed-out request may already have applied. Always attempt restore.
+      Tlv(request,0x17,{0});
+
       radio_policy_owned=true;
       nas->Call(0x33,request,8,&cancel);
       if(!WaitForRadioMode(mode,order,false))
@@ -814,8 +823,8 @@ struct Session {
     Json::Value evidence(Json::objectValue);
     try {
       const auto response=wds->Call(0x44,{},3,&cancel);const auto &current=Field(response,1);
-      // Query the WDS client that owns this call, not a newly bound client
-      // or another SIM's default DSD entry. Do not change radio preferences.
+
+
       if(current.size()==9) {
         evidence["network_type"]=current[0];evidence["rat_mask"]=U32(&current[1]);
         evidence["service_option_mask"]=U32(&current[5]);
@@ -872,7 +881,7 @@ struct Session {
     rmtfs=Spawn("aera-mobile-rmtfs",{"-r","-P","-o","/dev/block/bootdevice/by-name"});
     tftp=Spawn("aera-mobile-tftp",{"-d"});
     Delay(700);CheckHelpers();
-    // Storage/RFS services must be registered before remoteproc boots firmware.
+
     bool ready=false;
     for(int attempt=0;attempt<10&&!ready;++attempt) {
       CheckHelpers();auto endpoints=Discover(&cancel,true);bool rmt=false,tf=false;
@@ -1017,8 +1026,8 @@ void Worker(std::string apn,int subscription,int radio_mode) {
     if(session.established)retry_seconds=5;
     Phase("stopping","Disconnecting mobile data");
     try{session.Stop();}catch(const std::exception &e){
-      // Keep both the RAM services and the shared lease alive until the modem
-      // is really offline. A UI timeout must never kill them underneath it.
+
+
       Phase("error",e.what());
       while(Read(session.modem+"/state")!="offline")std::this_thread::sleep_for(std::chrono::seconds(1));
       session.Stop();

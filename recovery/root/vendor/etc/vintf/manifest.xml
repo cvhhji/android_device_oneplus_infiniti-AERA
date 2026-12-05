@@ -1,7 +1,3 @@
-<!--
-    Input:
-        device/qcom/canoe/manifest_canoe.xml
--->
 <manifest version="8.0" type="device" target-level="202404">
     <hal format="aidl">
         <name>android.hardware.gatekeeper</name>

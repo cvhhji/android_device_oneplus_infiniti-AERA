@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: Apache-2.0 */
 #pragma once
 #include "qmi.hpp"
 #include "registration.hpp"
@@ -52,7 +51,7 @@ inline std::string OperatorUtf16Le(const Bytes &bytes) {
     uint32_t c=U16(&bytes[i]);
     if(i==0&&c==0xfeff)continue;
     if(c==0) {
-      // Accept a modem's trailing terminator, never an embedded control.
+
       for(size_t j=i;j<bytes.size();++j)if(bytes[j])return {};
       break;
     }
@@ -71,9 +70,9 @@ inline std::string DecodeOperatorText(const Bytes &name) {
   while(!utf8_name.empty()&&utf8_name.back()==0)utf8_name.pop_back();
   const auto utf8=OperatorUtf8(utf8_name);
   if(!utf8.empty())return utf8;
-  // NAS Serving System declares an ASCII description without an encoding
-  // byte. This modem returns UCS-2LE here. Decode before JSON serialization,
-  // where invalid UTF-8 would already have been replaced irreversibly.
+
+
+
   return OperatorUtf16Le(name);
 }
 inline std::string DecodeServingOperator(const Bytes &field) {
@@ -104,8 +103,8 @@ inline OperatorNetwork CurrentOperatorNetwork(const Values &info) {
       const auto &service=Field(info,radio.service),&field=Field(info,radio.system);
       if(service.size()<3||(service[0]!=1&&service[0]!=2))continue;
       if(packet&&!PacketService(info,radio.service,radio.system))continue;
-      // A valid camped PLMN also identifies a network while PS is pending.
-      // This lookup does not change registration or authorize a data call.
+
+
       if(field.size()<26||field[19]!=1||(field[6]==1&&field[7]!=0))continue;
       OperatorNetwork out;
       out.mcc=OperatorDigits(field,20,3);
@@ -172,7 +171,7 @@ inline std::string OperatorGsm7(const Bytes &bytes,unsigned spare) {
   return escaped?std::string():out;
 }
 inline std::string DecodePlmnEncoding(uint8_t encoding,const Bytes &bytes,unsigned spare=0) {
-  // Get PLMN Name uses GSM/UCS-2 coding, not CDMA description encodings.
+
   switch(encoding) {
     case 0:return OperatorGsmText(bytes);
     case 9:return OperatorGsm7(bytes,spare);

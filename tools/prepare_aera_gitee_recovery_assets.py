@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Split AERA recovery payloads into Gitee-sized parts and prepare catalogs."""
 
 import hashlib
 import json

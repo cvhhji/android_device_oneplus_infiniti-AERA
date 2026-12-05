@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: Apache-2.0 */
 #pragma once
 #include "qmi.hpp"
 #include <tinyxml2.h>
@@ -34,7 +33,7 @@ inline void LoadModemFeatures() {
   struct stat partition{};
   if(source.get()<0||fstat(source.get(),&partition)||!S_ISBLK(partition.st_mode))
     throw std::runtime_error("Cannot read the device modem feature record");
-  // Match the SM8850 OEM feature-map layout, without running its NV-writing tool.
+
   Bytes record(12288);
   const off_t offset=access("/dev/block/sda",F_OK)==0?0x493000:0x46a000;
   if(pread(source.get(),record.data(),record.size(),offset)!=static_cast<ssize_t>(record.size()))
@@ -43,7 +42,7 @@ inline void LoadModemFeatures() {
   Fd target(open("/dev/mdmfeature",O_WRONLY|O_CLOEXEC|O_NOFOLLOW));struct stat device{};
   if(target.get()<0||fstat(target.get(),&device)||!S_ISCHR(device.st_mode))
     throw std::runtime_error("Modem feature-map interface is unavailable");
-  // This character driver copies the existing record into shared RAM only.
+
   if(write(target.get(),xml.c_str(),xml.size()+1)!=static_cast<ssize_t>(xml.size()+1))
     throw std::runtime_error("Cannot initialize the modem feature map");
 }

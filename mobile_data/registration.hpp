@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: Apache-2.0 */
 #pragma once
 #include "qmi.hpp"
 
@@ -11,9 +10,9 @@ struct Registration {
 
 inline bool PacketService(const Values &info,uint8_t service_tag,uint8_t system_tag) {
   const auto &service=Field(info,service_tag),&system=Field(info,system_tag);
-  // Service available plus a valid PS domain, not just a detectable cell or
-  // a stored signal measurement. The first eight system-info bytes are common
-  // to the GSM/WCDMA/LTE/TD-SCDMA/NR response structures.
+
+
+
   return service.size()>=3&&service[0]==2&&system.size()>=8&&system[0]==1&&
       (system[1]==2||system[1]==3)&&!(system[6]==1&&system[7]!=0);
 }
@@ -38,8 +37,8 @@ inline Registration ParseRegistration(const Values &serving,const Values &info) 
   const bool gsm=PacketService(info,0x12,0x17),wcdma=PacketService(info,0x13,0x18);
   const bool tdscdma=PacketService(info,0x24,0x25);
   result.lte_packet=PacketService(info,0x14,0x19);
-  // Get System Info RESPONSE tags: NR service=0x4a, NR system=0x4b.
-  // The indication has different tags and must not be decoded as this reply.
+
+
   result.nr_packet=PacketService(info,0x4a,0x4b);
   result.registered=result.legacy_attached||gsm||wcdma||tdscdma||result.lte_packet||result.nr_packet;
   if(gsm&&result.technology.empty())result.technology="2G";

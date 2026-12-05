@@ -1,0 +1,59 @@
+#!/system/bin/sh
+
+
+
+PATH=/system/bin:/sbin
+export PATH
+fail() { echo "AERA audio RAM: $*" >&2; exit 1; }
+[ "$(getprop post.decrypt.modules)" = true ] || fail "post-decryption setup is not ready"
+mkdir -p /tmp/aera-audio || exit 1
+
+
+snapshot=$(/system/bin/aera-runtime-stage /vendor/etc/aera-runtime.json post-decrypt) || fail "could not snapshot the installed runtime"
+[ -n "$snapshot" ] || fail "runtime preparation returned no snapshot"
+[ -e /dsp ] || ln -s /vendor/dsp /dsp || fail "could not expose the DSP alias"
+mkdir -p /data/vendor/battery /data/vendor/audio/acdbdata/delta /data/vendor/audio_dsp || exit 1
+chown 1000:1000 /data/vendor/battery || exit 1
+charger_service=
+for version in 12 11 10; do
+    candidate="$snapshot/odm/bin/hw/vendor.oplus.hardware.charger-V${version}-service"
+    if [ -x "$candidate" ]; then charger_service="$candidate"; break; fi
+done
+[ -n "$charger_service" ] || fail "installed firmware has no supported charger HAL"
+ln -sf "$charger_service" /vendor/bin/aera-oplus-charger || fail "cannot select the RAM charger service"
+
+start_init_service() {
+    service="$1"
+    [ "$(getprop "init.svc.${service}")" = running ] && return 0
+    setprop ctl.start "$service" || fail "cannot start $service"
+    attempt=0
+    while [ "$(getprop "init.svc.${service}")" != running ] && [ "$attempt" -lt 50 ]; do
+        attempt=$((attempt+1)); sleep 0.1
+    done
+    [ "$(getprop "init.svc.${service}")" = running ] || fail "$service did not start"
+}
+start_init_service aera-oplus-charger
+start_init_service aera-pd-mapper
+start_init_service aera-dspservice
+start_init_service aera-audioadsprpcd
+adsp_remoteproc=
+for candidate in /sys/class/remoteproc/remoteproc*; do
+    [ -r "$candidate/name" ] || continue
+    case "$(cat "$candidate/name")" in *remoteproc-adsp) adsp_remoteproc="$candidate"; break ;; esac
+done
+[ -n "$adsp_remoteproc" ] || fail "could not find the ADSP remote processor"
+if [ "$(cat "$adsp_remoteproc/state")" != running ]; then
+    echo start > "$adsp_remoteproc/state" || fail "could not boot the ADSP"
+fi
+attempt=0
+while [ "$(cat "$adsp_remoteproc/state")" != running ] && [ "$attempt" -lt 100 ]; do
+    attempt=$((attempt+1)); sleep 0.1
+done
+[ "$(cat "$adsp_remoteproc/state")" = running ] || fail "ADSP did not enter the running state"
+attempt=0
+while [ ! -e /dev/snd/controlC0 ] && [ "$attempt" -lt 200 ]; do
+    attempt=$((attempt+1)); sleep 0.1
+done
+[ -e /dev/snd/controlC0 ] || fail "the Qualcomm machine sound card did not register"
+start_init_service aera-agm-service
+echo "AERA audio: installed runtime is ready entirely from RAM"

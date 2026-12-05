@@ -1,8 +1,3 @@
-/*
- * Copyright (C) 2026 AERA Recovery Project contributors
- * SPDX-License-Identifier: Apache-2.0
- */
-
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #include <GLES2/gl2.h>
@@ -38,7 +33,7 @@ bool HasExtension(const char* extensions, const char* wanted) {
   return false;
 }
 
-}  // namespace
+}
 
 int main() {
   void* egl_library =

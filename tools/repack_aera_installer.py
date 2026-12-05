@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Re-sign an existing cloud image's installer without rebuilding Android."""
 import copy
 import hashlib
 import json
@@ -42,7 +41,6 @@ def fetch(url, path):
 
 
 def verify_whole_file(path, work):
-    """Verify CMS content; callers separately pin the trusted signer identity."""
     raw = path.read_bytes()
     start, marker, comment = struct.unpack('<H2sH', raw[-6:])
     if marker != b'\xff\xff' or start < 7 or start > comment:
@@ -55,9 +53,9 @@ def verify_whole_file(path, work):
         raise RuntimeError('Signature has no signer certificate')
     (work / 'signature.der').write_bytes(signature)
     (work / 'signed-content.bin').write_bytes(raw[:-comment-2])
-    # Recovery trusts a pinned package key, rather than a web PKI chain.
-    # -noverify disables CMS chain building only: content verification remains
-    # mandatory, and the exact certificate set is compared with the original.
+
+
+
     subprocess.run(['openssl', 'cms', '-verify', '-binary', '-inform', 'DER',
                     '-in', str(work / 'signature.der'), '-content',
                     str(work / 'signed-content.bin'), '-noverify',

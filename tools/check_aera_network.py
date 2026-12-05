@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Record cloud-runner DNS and verified mirror downloads without device writes."""
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
@@ -51,8 +50,8 @@ def download(task):
         target = Path(temporary) / 'payload'
         result = subprocess.run(['curl', '--disable', '--fail', '--location', '--ipv4',
             '--silent', '--show-error', '--connect-timeout', '10', '--max-time', '60',
-            # Redirect responses can be larger than a 129-byte signature.
-            # The final object must still match the exact size and digest.
+
+
             '--max-filesize', str(max(65536, task['size'] + 1)), '--output', str(target),
             '--write-out', '%{json}', task['url']], capture_output=True, text=True, timeout=70)
         try:

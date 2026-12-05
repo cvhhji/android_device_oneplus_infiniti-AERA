@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Serialize RPC channel access and reuse validated FIFO nodes across requests."""
 
 from pathlib import Path
 import sys

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: Apache-2.0
 #pragma once
 #include "aera_network_fallback.hpp"
 
@@ -40,10 +39,10 @@ inline void CloseOtherDescriptors(int keep, int maximum) {
     if (fd != keep) close(fd);
 }
 
-// A supervisor reports curl's actual status through a CLOEXEC pipe. Recovery's
-// global SIGCHLD reaper cannot steal this status, and curl cannot inherit the
-// UI's display, input, socket, or completion descriptors. Killing the dedicated
-// process group also cleans up descendants on cancellation or a hard deadline.
+
+
+
+
 inline bool Download(const std::string &url, const std::string &path,
                      uint64_t maximum, uint64_t expected_size,
                      const std::function<void(uint64_t)> &progress,
@@ -59,15 +58,15 @@ inline bool Download(const std::string &url, const std::string &path,
       expected_size > maximum || timeout_ms == 0 || attempts == 0 ||
       access(curl, X_OK) != 0 || access(certificates, R_OK) != 0)
     return false;
-  // This mode validates a public GitHub origin, never a package or its hash.
-  // Payload downloads retain their complete-body, size and signature checks.
+
+
   if (origin_headers_only && (allow_fallback || forced_host.empty() ||
       expected_size != 0 || url != "https://" + forced_host + "/")) return false;
   const std::string max_size = std::to_string(maximum);
   const std::string seconds = std::to_string((timeout_ms + 999) / 1000);
   const std::string diagnostics = path + ".download.log";
-  // AERA's Bionic recovery resolver honors RES_OPTIONS. Bound DNS separately
-  // so an unresponsive DHCP resolver cannot consume the whole transfer budget.
+
+
   std::vector<std::string> variables;
   for (char **item = ::environ; item != nullptr && *item != nullptr; ++item)
     if (strncmp(*item, "RES_OPTIONS=", 12) != 0) variables.emplace_back(*item);
@@ -96,7 +95,7 @@ inline bool Download(const std::string &url, const std::string &path,
         "--cacert", certificates, "--connect-timeout", routes.empty() ? "15" : "8",
         "--max-time", seconds, "--speed-limit", "1024", "--speed-time", "30",
         "--max-filesize", max_size, "--output", path,
-        // curl 8.12 exposes only the final host here, never signed URL queries.
+
         "--write-out", "%{stderr}\\nAERA_HTTPS_HOST=%{urle.host}\\n"};
     if (origin_headers_only) values.push_back("--head");
     else values.insert(values.end(), {"--continue-at", "-"});
@@ -111,8 +110,8 @@ inline bool Download(const std::string &url, const std::string &path,
     std::vector<char *> arguments;
     for (const auto &value : values) arguments.push_back(const_cast<char *>(value.c_str()));
     arguments.push_back(nullptr);
-    // Packages have a signed, fixed size and hash. Resume a partial package
-    // after a transient failure instead of repeatedly discarding slow links.
+
+
     if (attempt == 0 || expected_size <= 1024 * 1024) unlink(path.c_str());
     unlink(diagnostics.c_str());
     int completion[2];
@@ -146,8 +145,8 @@ inline bool Download(const std::string &url, const std::string &path,
         _exit(126);
       if (null_fd > STDERR_FILENO) close(null_fd);
       if (error_fd > STDERR_FILENO) close(error_fd);
-      // Curl still enforces the exact payload maximum. Allow enough space for
-      // a small diagnostic even when the requested object is a signature.
+
+
       const rlim_t hard_size = std::max<uint64_t>(maximum, 4096);
       rlimit size{hard_size, hard_size};
       if (setrlimit(RLIMIT_FSIZE, &size) != 0) _exit(126);
@@ -174,7 +173,7 @@ inline bool Download(const std::string &url, const std::string &path,
     }
 
     close(completion[1]);
-    // The child establishes its group too, before forking curl.
+
     setpgid(supervisor, supervisor);
     const uint64_t started = MonotonicMs();
     pollfd event{completion[0], POLLIN | POLLHUP, 0};
@@ -202,11 +201,11 @@ inline bool Download(const std::string &url, const std::string &path,
     }
     close(completion[0]);
     kill(-supervisor, SIGKILL);
-    // Covers failure before the child could establish its process group.
+
     if (!reported) kill(supervisor, SIGKILL);
-    // A single WNOHANG check races with the supervisor's exit and leaves a
-    // zombie after each download. SIGKILL above makes this wait finite; a
-    // global reaper may already have collected the child (ECHILD is fine).
+
+
+
     pid_t reaped;
     do {
       reaped = waitpid(supervisor, nullptr, 0);
@@ -240,7 +239,7 @@ inline bool Download(const std::string &url, const std::string &path,
     }
     fprintf(stderr, "AERA HTTPS: %s attempt %u failed (status=%d timeout=%d): %s\n",
             path.c_str(), attempt + 1, reported ? status : -1, aborted, error);
-    // CURLE_RANGE_ERROR: a server without Range support needs a clean retry.
+
     if (reported && WIFEXITED(status) && WEXITSTATUS(status) == 33)
       unlink(path.c_str());
     const int code = reported && WIFEXITED(status) ? WEXITSTATUS(status) : -1;
@@ -271,4 +270,4 @@ inline bool Download(const std::string &url, const std::string &path,
   return false;
 }
 
-}  // namespace aera_https
+}

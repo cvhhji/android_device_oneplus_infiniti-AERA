@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Complete native Chinese messages and regenerate AERA's packed catalog."""
 
 import json
 from pathlib import Path

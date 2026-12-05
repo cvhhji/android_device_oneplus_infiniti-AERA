@@ -1,6 +1,3 @@
-// Copyright (C) 2026 AERA Recovery Project contributors
-// SPDX-License-Identifier: Apache-2.0
-
 #define AERA_WLAN_MAC_TEST
 #include "../aera_wlan_mac.c"
 #include <assert.h>
@@ -12,7 +9,7 @@ static void check_dms_mac(const uint8_t intended[6]) {
     ssize_t length = qmi_encode_message(&packet, QMI_RESPONSE, DMS_GET_MAC,
                                         17, &response, response_elements);
     assert(length == 24);
-    // Check the wire bytes independently of the library's round-trip decoder.
+
     const uint8_t header_and_tlvs[] = {
         QMI_RESPONSE, 17, 0, 0x5c, 0, 17, 0,
         2, 4, 0, 0, 0, 0, 0, 0x10, 7, 0, 6,
@@ -22,7 +19,7 @@ static void check_dms_mac(const uint8_t intended[6]) {
     const uint8_t *wire = packet.data;
     for (size_t i = 0; i < 6; ++i) {
         assert(wire[18 + i] == intended[5 - i]);
-        // Match cnss_qmi_get_dms_mac's reverse copy in the stock cnss2.ko.
+
         received[i] = wire[18 + 5 - i];
     }
     assert(memcmp(received, intended, 6) == 0);
@@ -48,7 +45,7 @@ int main(void) {
     assert(memcmp(mac, affected, 6) == 0);
     derive_mac("3B15BD00G8P00000", mac);
     assert(memcmp(mac, affected, 6) == 0);
-    assert(affected[5] & 1);  // The old response became multicast on this device.
+    assert(affected[5] & 1);
     check_dms_mac(mac);
     for (unsigned int last_byte = 0; last_byte < 256; ++last_byte) {
         mac[5] = (uint8_t)last_byte;

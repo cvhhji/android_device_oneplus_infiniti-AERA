@@ -1,5 +1,3 @@
-// Match prepare_aera_plugin_parts.py. The signed catalog still authenticates
-// the assembled package and its size before installation.
 constexpr uint64_t kPluginMirrorPartSize = 8ULL * 1024 * 1024;
 
 bool DownloadGiteePluginParts(const std::string &url, const std::string &path,
@@ -70,8 +68,8 @@ bool DownloadGiteePluginParts(const std::string &url, const std::string &path,
     }
     close(input);
     unlink(chunk.c_str());
-    // Network bytes were counted before assembly. Publish only the complete
-    // part here so copying its first block cannot rewind the visible progress.
+
+
     if (ok && progress) {
       progress->downloaded_bytes.store(total);
       progress->value.store(progress_start +
@@ -116,7 +114,7 @@ bool Download(const std::string &url, const std::string &path, uint64_t limit,
       DownloadSingleUrl(fallback, path, limit, progress,
                         progress_start, progress_end, expected_size))
     return true;
-  // Screenshots and future store assets may not have been mirrored yet.
+
   if (OfficialUrl(url) && url != primary && url != fallback)
     return DownloadSingleUrl(url, path, limit, progress,
                               progress_start, progress_end, expected_size);

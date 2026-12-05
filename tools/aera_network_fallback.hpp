@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: Apache-2.0
 #pragma once
 
 #include <algorithm>
@@ -23,8 +22,8 @@
 #include <unistd.h>
 #include <vector>
 
-// A DNS answer selects a connection endpoint, never a TLS identity. Callers
-// retain the HTTPS URL/SNI and must verify its certificate before Remember().
+
+
 namespace aera_network {
 inline uint64_t NowMs() {
   timespec now{};
@@ -64,8 +63,8 @@ inline bool PublicAddress(const std::string &ip) {
   }
   in6_addr v6{};
   if (inet_pton(AF_INET6, ip.c_str(), &v6) != 1) return false;
-  // Accept global unicast. Loopback, link-local, ULA and mapped IPv4 cannot
-  // turn a public GitHub retry into an internal-network probe.
+
+
   return (v6.s6_addr[0] & 0xe0) == 0x20;
 }
 inline bool ReadName(const std::vector<uint8_t> &data, size_t &cursor, std::string &name) {
@@ -150,8 +149,8 @@ inline std::vector<Address> ParseReply(const std::vector<uint8_t> &data,
   return result;
 }
 inline std::vector<std::string> ResolverServers() {
-  // These are resolver services, not fixed GitHub endpoints. Normal traffic
-  // still uses DHCP; this list is consulted only after a network failure.
+
+
   std::vector<std::string> result{"1.1.1.1", "8.8.8.8"};
   std::ifstream input("/etc/resolv.conf");
   std::string line;
@@ -218,8 +217,8 @@ inline std::vector<Address> Query(const std::string &host, const std::string &se
 inline std::string BrowserResolverPath(const std::string &runtime) {
   struct stat info{};
   struct statfs filesystem{};
-  // Match the upstream jail's live read-only resolver mount. Otherwise use
-  // the resolver file created inside this private runtime at launch.
+
+
   if (!lstat("/etc/resolv.conf", &info) && S_ISREG(info.st_mode) &&
       info.st_uid == 0 && !statfs("/etc/resolv.conf", &filesystem) &&
       (filesystem.f_type == 0x01021994 || filesystem.f_type == 0x858458f6))
@@ -241,8 +240,8 @@ inline std::vector<Address> PrimaryAddresses(const std::string &url,
     if (key != "nameserver" ||
         (inet_pton(AF_INET, server.c_str(), &v4) != 1 &&
          inet_pton(AF_INET6, server.c_str(), &v6) != 1)) continue;
-    // Identify the browser jail's own primary resolver after a failure.
-    // Each query keeps its existing deadline; global resolver state is untouched.
+
+
     auto result = Query(host, server, 1, cancelled);
     const auto ipv6 = Query(host, server, 28, cancelled);
     result.insert(result.end(), ipv6.begin(), ipv6.end());
@@ -312,8 +311,8 @@ inline bool BrowserHosts(const std::string &runtime, bool launching = false) {
   const int root = open(runtime.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
   struct stat info{};
   if (root < 0) return false;
-  // The jail makes its root traversable by the isolated UID. After that
-  // supervisor exits, restore the launcher's private-directory invariant.
+
+
   if (fstat(root, &info) || info.st_uid ||
       ((info.st_mode & 0777) != 0700 && (info.st_mode & 0777) != 0755) ||
       (launching && fchmod(root, 0700))) { close(root); return false; }
@@ -369,4 +368,4 @@ inline bool BrowserHosts(const std::string &runtime, bool launching = false) {
   close(fd);
   return ok;
 }
-}  // namespace aera_network
+}

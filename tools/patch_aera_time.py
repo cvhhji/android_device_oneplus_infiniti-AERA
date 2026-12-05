@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Use Qualcomm's stored TOD offset even when the raw RTC looks recent."""
 
 from pathlib import Path
 import sys

@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: Apache-2.0 */
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -23,7 +22,7 @@ __attribute__((constructor)) static void init_logging(void)
     setvbuf(stderr, NULL, _IONBF, 0);
 }
 
-// The only writable device is the explicitly checked volatile exchange RAM.
+
 int __wrap_open(const char *path, int flags, ...)
 {
     if ((flags & (O_CREAT | O_TRUNC | O_APPEND)) ||
@@ -52,8 +51,8 @@ ssize_t __wrap_pwrite(int fd, const void *buf, size_t count, off_t offset)
     return -1;
 }
 
-// Bionic FORTIFY redirects ordinary calls to these checked entry points.
-// Route them through the same policy instead of leaving a second open path.
+
+
 int __wrap___open_2(const char *path, int flags)
 {
     return __wrap_open(path, flags);

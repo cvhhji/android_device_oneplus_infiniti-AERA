@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Expose the recovery's existing multilingual fonts read-only to WebKit."""
 
 from pathlib import Path
 import sys
@@ -62,8 +61,8 @@ static void PrepareBrowserFontMount(int root) {
   if (browser)
     Check(minijail_bind(jail, "/twres/fonts", "/usr/share/fonts/recovery", 0),
           "read-only multilingual recovery fonts");''')
-    # New upstream shares the current RAM resolver with the jail so switching
-    # between Wi-Fi and mobile data does not leave stale WLAN DNS first.
+
+
     resolver_anchors = (
         '  const char *keys[] = {"net.dns1", "net.dns2"};',
         '  const char *keys[] = {"net.wlan0.dns1", "net.wlan0.dns2", "net.dns1", "net.dns2"};',
@@ -92,7 +91,25 @@ static void PrepareBrowserFontMount(int root) {
       ++s->restart_attempts;
       s->finished = false;
     }'''
-    ui = once(ui, old, new)
+    if old in ui:
+        ui = once(ui, old, new)
+    else:
+        old = '''    const bool was_connected = s->session.Connected();
+    if (s->auto_launch && !s->process.Running() && was_connected)
+      s->session.Close();'''
+        new = '''    const bool was_connected = s->session.Connected();
+    const bool running = s->process.Running();
+    if (s->auto_launch && !running && was_connected)
+      s->session.Close();
+    if (s->auto_launch && !running && s->session_was_started &&
+        s->restart_attempts == 0 && s->state.verified &&
+        !s->state.directory.empty()) {
+      s->restart_url = web::Address(s->last_status);
+      ++s->restart_attempts;
+      s->finished = false;
+      s->stopped = false;
+    }'''
+        ui = once(ui, old, new)
     ui = once(ui, "    const int zoom = RecoveryBrowserZoom();",
               "    s->session_was_started = true;\n    const int zoom = RecoveryBrowserZoom();")
     ui = once(ui, "\n    const auto homepage = web::Address(RecoveryBrowserHomepage());",

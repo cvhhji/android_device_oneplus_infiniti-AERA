@@ -1,11 +1,3 @@
-/*
- * Copyright (C) 2026 AERA Recovery Project contributors
- * SPDX-License-Identifier: Apache-2.0
- *
- * Small recovery-side host for Qualcomm's device-matched AGM implementation.
- * The proprietary implementation remains on the installed stock /vendor and
- * is loaded only on Infiniti. Plugins never receive /dev/snd or partition access.
- */
 #include <android/binder_ibinder.h>
 #include <android/binder_process.h>
 #include <android/log.h>
@@ -17,12 +9,12 @@
 
 static const char kTag[] = "AERAAudio";
 static const char kAgmService[] =
-    "/mnt/aera-stock/vendor/lib64/libagmipcservice.so";
+    "/vendor/aera-stock-lib64/libagmipcservice.so";
 static const char kPalService[] =
-    "/mnt/aera-stock/vendor/lib64/libpalipcservice.so";
+    "/vendor/aera-stock-lib64/libpalipcservice.so";
 
-// binder_manager.h currently exposes C++-only typedef spellings in this
-// branch's platform header. The exported NDK function itself has a C ABI.
+
+
 AIBinder* AServiceManager_checkService(const char* instance);
 
 static void Log(int priority, const char* message) {

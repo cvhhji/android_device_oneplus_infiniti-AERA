@@ -1,0 +1,49 @@
+#!/system/bin/sh
+
+
+PATH=/system/bin:/sbin
+export PATH
+requested() { [ "$(getprop vendor.aera.fingerprint.start)" = 1 ]; }
+fail() { echo "AERA fingerprint: $*" >&2; exit 1; }
+requested || exit 0
+[ "$(getprop post.decrypt.modules)" = true ] || fail "post-decryption setup is not ready"
+mounted() { awk -v p="$1" '$5 == p { found=1 } END { exit !found }' /proc/self/mountinfo; }
+if [ -x /system/bin/aera-runtime-stage ]; then
+    /system/bin/aera-runtime-stage /vendor/etc/aera-runtime.json post-decrypt >/dev/null || fail "cannot prepare RAM fingerprint firmware"
+    mkdir -p /mnt/vendor/persist || exit 1
+    [ -s /odm/firmware/uff_spi.mdt ] || fail "RAM fingerprint firmware is missing"
+else
+    slot="$(getprop ro.boot.slot_suffix)"
+    stock=/mnt/aera-fingerprint/odm
+    mkdir -p "$stock" /odm/firmware /mnt/vendor/persist || exit 1
+    if ! mounted "$stock"; then
+        source="/dev/block/mapper/odm${slot}"
+        [ -b "$source" ] || fail "active ODM is not mapped"
+        mount -t erofs -o ro "$source" "$stock" 2>/dev/null || \
+            mount -t ext4 -o ro,noload "$source" "$stock" || fail "cannot mount installed ODM"
+    fi
+    mount -o private none "$stock" || exit 1
+    [ -f "$stock/firmware/uff_spi.mdt" ] || fail "installed fingerprint firmware is missing"
+    for source in "$stock"/firmware/uff_*; do
+        requested || exit 0
+        [ -f "$source" ] || continue
+        target=/odm/firmware/${source##*/}
+        [ -e "$target" ] || touch "$target" || exit 1
+        if ! mounted "$target"; then
+            mount -o bind "$source" "$target" || exit 1
+            mount -o remount,bind,ro "$target" || exit 1
+            mount -o private none "$target" || exit 1
+        fi
+    done
+fi
+if ! mounted /mnt/vendor/persist; then
+    mount -t ext4 -o ro,noload,noatime,nosuid,nodev \
+        /dev/block/bootdevice/by-name/persist /mnt/vendor/persist || fail "cannot read calibration"
+fi
+chown system:system /dev/fingerprint_dev || exit 1
+chmod 0660 /dev/fingerprint_dev || exit 1
+for node in /sys/kernel/oplus_display/hbm /sys/kernel/oplus_display/nit_brightness; do
+    [ -e "$node" ] && chown system:system "$node"
+done
+setprop vendor.oplus.biometrics.fingerprint.boot_completed 1
+requested && setprop vendor.aera.fingerprint.ready 1

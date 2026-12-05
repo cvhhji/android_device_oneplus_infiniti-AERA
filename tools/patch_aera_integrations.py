@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Point AERA OTA and signed plugin downloads at the owner's Gitee mirror.
-
-Gitee raw asset branches and release assets are the primary endpoints for
-mainland networks. GitHub Releases remain the fallback where Gitee is slow or
-unavailable.
-"""
 
 from pathlib import Path
 import sys

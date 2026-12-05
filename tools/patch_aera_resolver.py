@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Preserve all resolv.conf DNS servers in AERA's recovery Bionic resolver."""
 
 from pathlib import Path
 import sys

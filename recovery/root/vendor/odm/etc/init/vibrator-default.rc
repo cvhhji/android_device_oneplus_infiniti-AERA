@@ -1,6 +1,6 @@
 on boot
     chmod 0666 /dev/awinic_haptic
-    #ifeq ($(OPLUS_FEATURE_HAPTIC_VIBRATE),yes)
+
     chown audioserver audioserver /dev/awinic_haptic
     chown audioserver audioserver /sys/class/leds/vibrator/haptic_audio
     chown audioserver audioserver /sys/calss/leds/vibrator/gun_type
@@ -14,7 +14,7 @@ on boot
     chmod 777 /sys/class/leds/vibrator/haptic_audio
     #endif /* OPLUS_FEATURE_HAPTIC_VIBRATE */
 #ifdef OPLUS_FEATURE_CHG_BASIC
-#Changhui.Wu@PSW.BSP.CHG.Basic, 2021/9/16,  Add for vibration dev file
+
     chown system system /sys/class/leds/vibrator/oplus_activate
     chown system system /sys/class/leds/vibrator/oplus_duration
     chown system system /sys/class/leds/vibrator/oplus_state
@@ -40,8 +40,8 @@ on boot
     chown system system /sys/class/leds/vibrator/f0_data
     chown system system /sys/class/leds/vibrator/rtp_going
 #endif /* OPLUS_FEATURE_CHG_BASIC */
-# Use the compatible QTI AIDL HAL copied into the recovery ramdisk. Keeping it
-# under /system makes it independent of vendor/ODM mount timing.
+
+
 service vendor.oplus.vibrator /system/bin/vendor.qti.hardware.vibrator.service
     class late_start
     user root

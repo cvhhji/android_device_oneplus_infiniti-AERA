@@ -1,8 +1,3 @@
-<!--
-    Input:
-        system/libhidl/vintfdata/manifest.xml
-        device/qcom/sun/framework_manifest.xml
--->
 <manifest version="8.0" type="framework">
     <hal format="hidl" max-level="6">
         <name>android.frameworks.displayservice</name>

@@ -562,7 +562,7 @@
 				<range>0,1000</range>
 			</param>
 			<param name="useSelfCapOrNot" type="u32" hint="">
-				<value>1</value>    <!-- 0: not use; 1: use -->
+				<value>1</value>
 				<range>0,1</range>
 			</param>
 			<param name="highTempEntryThd" type="u32" hint="">
@@ -793,62 +793,62 @@
 			</param>
 
 			<param name="aftTouchZoneThd" type="u32" hint="">
-				<value>90</value>  <!-- 防误触握持区域，搜框信号阈值 -->
+				<value>90</value>
 				<range>0,1000</range>
 			</param>
 
 			<param name="aftEdgeSplitEnable" type="u32" hint="">
-				<value>1</value>   <!-- 握持区域并指优化方案使能开关 -->
+				<value>1</value>
 				<range>0,1</range>
 			</param>
 
 			<param name="aftGripDiffThd" type="u32" hint="">
-				<value>70</value>   <!-- 防误触握持区域信号量阈值 -->
+				<value>70</value>
 				<range>0,1000</range>
 			</param>
 
 			<param name="aftMatchWidthThd" type="u32" hint="">
-				<value>5</value>   <!-- 防误触大鱼际握持区域宽度门限阈值 -->
+				<value>5</value>
 				<range>0,40</range>
 			</param>
 
 			<param name="aftStableWidthRatioThd" type="u32" hint="">
-				<value>10</value>   <!-- 稳定握持宽度比例阈值，越大越是握持区域 -->
+				<value>10</value>
 				<range>0,255</range>
 			</param>
 
 			<param name="aftStableTimeThd" type="u32" hint="">
-				<value>360</value>   <!-- 稳定握持区域持续时间阈值,单位:ms -->
+				<value>360</value>
 				<range>0,8000</range>
 			</param>
 
 			<param name="aftMaxTimeThd" type="u32" hint="">
-				<value>180</value> <!-- 判定是否为握持时间阈值,通常要比稳定握时间阈值小,单位:ms  -->
+				<value>180</value>
 				<range>0,5000</range>
 			</param>
 
 			<param name="aftBilateralMaxWidthFirstThd" type="u32" hint="">
-				<value>4</value>   <!-- 判定左右边缘均有握持，最大宽度第一阈值 -->
+				<value>4</value>
 				<range>0,40</range>
 			</param>
 
 			<param name="aftBilateralMaxWidthSecondThd" type="u32" hint="">
-				<value>6</value>   <!-- 判定左右边缘均有握持，最大宽度第二阈值 -->
+				<value>6</value>
 				<range>0,40</range>
 			</param>
 
 			<param name="aftBilateralGripNumFirstThd" type="u32" hint="">
-				<value>1</value> <!-- 判定左右边缘均有握持，边缘手指个数第一阈值 -->
+				<value>1</value>
 				<range>0,5</range>
 			</param>
 
 			<param name="aftBilateralGripNumSecondThd" type="u32" hint="">
-				<value>1</value> <!-- 判定左右边缘均有握持，边缘手指个数第二阈值 -->
+				<value>1</value>
 				<range>0,5</range>
 			</param>
 
 			<param name="aftUnilateralMaxWidthThd" type="u32" hint="">
-				<value>7</value> <!-- 判定仅单边边缘有握持，握持区域最大宽度阈值 -->
+				<value>7</value>
 				<range>0,40</range>
 			</param>
 			<param name="secondEdgeSmallThd" type="u32" hint="">
@@ -1127,7 +1127,7 @@
 				<range>0,8</range>
 			</param>
 			<param name="NotchSensor0" type="u32" hint="">
-				<value>8,0,256,0,0,30,0</value> <!-- TX, RX, peak补偿, peak up补偿值, peak down补偿值, peak left补偿值, peak right补偿值 -->
+				<value>8,0,256,0,0,30,0</value>
 				<range>0,512</range>
 			</param>
 			<param name="NotchSensor1" type="u32" hint="">
@@ -1215,7 +1215,7 @@
 		</modules>
 		<modules id="ExceptionUpload" enable="true" hint="">
 			<param name="DOWN_UP_INTERVA" type="u32" hint="">
-				<value>1,0,10,0,0</value><!-- enableFlag, excepType, uploadFrameCount, uploadTimes, uploadFlag -->
+				<value>1,0,10,0,0</value>
 				<range>0,1000</range>
 			</param>
 

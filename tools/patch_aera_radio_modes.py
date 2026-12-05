@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Add recovery-scoped NR preference controls to the pinned native mobile UI."""
 from pathlib import Path
 import sys
 
@@ -119,7 +118,7 @@ def main() -> None:
                         MODE_CARD + '  auto *apn_card=card(configuration);')
     scene.write_text(text, encoding="utf-8", newline="\n")
 
-    # Keep the existing desktop UI preview shim link-compatible. No tests added.
+
     preview = core / "aeraui/tests/ui_check.cpp"
     if preview.is_file():
         text = preview.read_text(encoding="utf-8")

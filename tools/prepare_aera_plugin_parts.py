@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare anonymous Gitee downloads without modifying signed plugin packages."""
+HELP_TEXT = """Prepare anonymous Gitee downloads without modifying signed plugin packages."""
 
 import argparse
 import hashlib
@@ -54,7 +54,7 @@ def prepare(directory: Path) -> list[dict[str, object]]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=HELP_TEXT)
     parser.add_argument(
         "directory", nargs="?", type=Path,
         default=Path(__file__).resolve().parent.parent / "vendor/aera-plugins",

@@ -1,8 +1,3 @@
-/*
- * Copyright (C) 2026 The OrangeFox Recovery Project
- * SPDX-License-Identifier: GPL-3.0-or-later
- */
-
 #include <android-base/properties.h>
 
 #include <algorithm>
@@ -22,7 +17,7 @@ namespace {
 
 constexpr auto kPollInterval = std::chrono::seconds(3);
 constexpr int kWarmSamples = 2;
-constexpr int kReleaseSamples = 10;  // 30 seconds at the normal poll interval.
+constexpr int kReleaseSamples = 10;
 constexpr int kReapplySamples = 10;
 
 constexpr int64_t kWarmEnter = 78000;
@@ -207,14 +202,14 @@ void ApplyState(std::vector<CpuPolicy>* policies, State state,
         const int64_t target = ChooseCap(policy, percent);
         bool should_write = false;
         if (state == State::kNormal) {
-            // Raise a limit only when it still equals the value this daemon
-            // wrote. A different lower value belongs to another controller.
+
+
             should_write = policy.last_written > 0 && current == policy.last_written;
         } else if (current > target) {
             should_write = true;
         } else if (policy.last_written > 0 && current == policy.last_written &&
                    target > current) {
-            // Controlled step-down from a stronger guard state.
+
             should_write = true;
         }
 
@@ -318,7 +313,7 @@ State UpdateState(State state, int64_t temperature, int* warm_samples,
     return state;
 }
 
-}  // namespace
+}
 
 int main() {
     std::signal(SIGINT, HandleSignal);

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Limit the infiniti installer to the recovery slot that actually booted."""
 
 from pathlib import Path
 import re
@@ -71,8 +70,8 @@ def main() -> None:
     for source in sources:
         if not source.is_file():
             raise SystemExit(f"Required installer entry is missing: {source}")
-    # update-binary hands AERA's own updater off to aera-installer. Both
-    # executable entries must carry the same partition policy before signing.
+
+
     for source in sources:
         patch_source(source)
 
