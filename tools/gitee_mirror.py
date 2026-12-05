@@ -17,8 +17,9 @@ REPOSITORIES = {
     "infiniti": "zaomi/android_device_oneplus_infiniti-AERA",
     "art": "zaomi/android_device_oneplus_art-AERA",
 }
-BATCH_BYTES = 24 * 1024 * 1024
-MAX_PUSH_PACK_BYTES = 36 * 1024 * 1024
+BATCH_BYTES = 8 * 1024 * 1024
+PREFIX_BYTES = 8 * 1024 * 1024
+MAX_PUSH_PACK_BYTES = 12 * 1024 * 1024
 
 
 def request(path, data=None, authenticated=False, method=None):
@@ -45,7 +46,7 @@ def git(directory, *arguments, data=None, authenticated=False):
     environment = os.environ.copy()
     environment["GIT_TERMINAL_PROMPT"] = "0"
     command = ["git", "-C", str(directory), "-c", "credential.helper=", "-c", "http.version=HTTP/1.1",
-               "-c", "http.postBuffer=524288000"]
+               "-c", "http.postBuffer=524288000", "-c", "pack.window=50", "-c", "pack.depth=50"]
     if authenticated:
         command += ["-c", 'credential.helper=!f() { printf "username=zaomi\\npassword=%s\\n" "$GITEE_TOKEN"; }; f']
     pushing = bool(arguments) and arguments[0] == "push"
@@ -123,17 +124,31 @@ def publish_index(directory, branch, parent, message):
     expected_tree = git(directory, "write-tree").decode().strip()
     metadata = {"catalog.json", "catalog-nightly.json", "GITEE-SOURCE.json", "assets-manifest.txt"}
     changed.sort(key=lambda name: (name in metadata, name))
-    batches, batch, size = [], [], 0
+    batches, batch, size, prefixes = [], [], 0, {}
     for name in changed:
         path = directory / name
         amount = path.stat().st_size if path.is_file() else 0
+        if amount > PREFIX_BYTES:
+            if batch:
+                batches.append({"names": batch})
+                batch, size = [], 0
+            mode = git(directory, "ls-files", "-s", "--", name).decode().split()[0]
+            payload = git(directory, "show", ":" + name)
+            prefixes[name] = {"mode": mode, "data": payload}
+            end = PREFIX_BYTES
+            while True:
+                batches.append({"names": [name], "prefix_bytes": end})
+                if end == len(payload):
+                    break
+                end = min(len(payload), end + min(PREFIX_BYTES, max(1, end // 2)))
+            continue
         if batch and size + amount > BATCH_BYTES:
-            batches.append(batch)
+            batches.append({"names": batch})
             batch, size = [], 0
         batch.append(name)
         size += amount
     if batch:
-        batches.append(batch)
+        batches.append({"names": batch})
     git(directory, "read-tree", "HEAD" if parent else "--empty")
     staging = "aera-upload-" + uuid.uuid4().hex[:20]
     if remote_ref(directory, staging) is not None:
@@ -142,20 +157,29 @@ def publish_index(directory, branch, parent, message):
                       "target_parent": parent, "planned_batches": len(batches)}), flush=True)
     uploaded = []
     previous = parent
-    for index, names in enumerate(batches, 1):
-        git(directory, "add", "--all", "--", *names)
-        normalizable = [name for name in names if (directory / name).is_file()]
-        if normalizable:
-            git(directory, "add", "--renormalize", "--", *normalizable)
+    for index, batch in enumerate(batches, 1):
+        names = batch["names"]
+        if "prefix_bytes" in batch:
+            name = names[0]
+            prefix = prefixes[name]
+            blob = git(directory, "hash-object", "-w", "--stdin", data=prefix["data"][:batch["prefix_bytes"]]).decode().strip()
+            git(directory, "update-index", "--add", "--cacheinfo", prefix["mode"] + "," + blob + "," + name)
+        else:
+            git(directory, "add", "--all", "--", *names)
+            normalizable = [name for name in names if (directory / name).is_file()]
+            if normalizable:
+                git(directory, "add", "--renormalize", "--", *normalizable)
         if not git(directory, "diff", "--cached", "--name-only").strip():
             continue
         git(directory, "commit", "--quiet", "-m", f"{message} ({index}/{len(batches)})")
         commit = git(directory, "rev-parse", "HEAD").decode().strip()
-        pack = git(directory, "pack-objects", "--revs", "--stdout", "--delta-base-offset",
+        pack = git(directory, "pack-objects", "--revs", "--thin", "--stdout", "--delta-base-offset",
                    data=(commit + "\n" + ("^" + previous + "\n" if previous else "")).encode())
         if len(pack) > MAX_PUSH_PACK_BYTES:
             raise ValueError("A mirror upload batch is too large; split its source files before publishing")
         record = {"batch": index, "commit": commit, "parent": previous, "files": len(names), "pack_bytes": len(pack)}
+        if "prefix_bytes" in batch:
+            record["prefix_bytes"] = batch["prefix_bytes"]
         print(json.dumps(record), flush=True)
         try:
             git(directory, "push", "origin", "HEAD:refs/heads/" + staging, authenticated=True)
