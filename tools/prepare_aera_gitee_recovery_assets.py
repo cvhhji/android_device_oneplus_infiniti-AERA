@@ -9,8 +9,6 @@ import sys
 
 
 PART_SIZE = 8 * 1024 * 1024
-IMAGE_NAME = "AERA-infiniti-aera-17.0-recovery.img"
-PACKAGE_NAME = "AERA-infiniti-aera-17.0-recovery.zip"
 REPOSITORY_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 TAG_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 
@@ -54,14 +52,19 @@ def clear_output_directory(directory: Path) -> None:
 
 
 def main() -> None:
-    if len(sys.argv) != 6:
+    if len(sys.argv) not in (6, 7):
         raise SystemExit(
             f"Usage: {sys.argv[0]} <release-dir> <gitee-asset-dir> "
-            "<gitee-repository> <github-repository> <release-tag>"
+            "<gitee-repository> <github-repository> <release-tag> [infiniti|art]"
         )
 
     release_dir, asset_dir = Path(sys.argv[1]), Path(sys.argv[2])
-    gitee_repository, github_repository, release_tag = sys.argv[3:]
+    gitee_repository, github_repository, release_tag = sys.argv[3:6]
+    device = sys.argv[6] if len(sys.argv) == 7 else "infiniti"
+    if device not in ("infiniti", "art"):
+        raise SystemExit("Unsupported AERA mirror device")
+    image_name = f"AERA-{device}-aera-17.0-" + ("vendor_boot.img" if device == "art" else "recovery.img")
+    package_name = f"AERA-{device}-aera-17.0-recovery.zip"
     if not REPOSITORY_RE.fullmatch(gitee_repository):
         raise SystemExit(f"Invalid Gitee repository: {gitee_repository!r}")
     if not REPOSITORY_RE.fullmatch(github_repository):
@@ -69,8 +72,8 @@ def main() -> None:
     if not TAG_RE.fullmatch(release_tag):
         raise SystemExit(f"Invalid recovery release tag: {release_tag!r}")
 
-    image_path = release_dir / IMAGE_NAME
-    package_path = release_dir / PACKAGE_NAME
+    image_path = release_dir / image_name
+    package_path = release_dir / package_name
     for path in (image_path, package_path):
         if not path.is_file() or path.stat().st_size <= 0:
             raise SystemExit(f"Missing recovery release asset: {path}")
@@ -85,7 +88,7 @@ def main() -> None:
         return f"{gitee_base}{name}?build={release_tag}"
     github_package_url = (
         f"https://github.com/{github_repository}/releases/download/"
-        f"{release_tag}/{PACKAGE_NAME}"
+        f"{release_tag}/{package_name}"
     )
 
     def with_urls(parts: list[dict[str, object]]) -> list[dict[str, object]]:
@@ -102,12 +105,12 @@ def main() -> None:
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     if catalog.get("schema") != 1 or not isinstance(catalog.get("devices"), dict):
         raise RuntimeError("Recovery update catalog has an unsupported schema")
-    entry = catalog["devices"].get("infiniti")
+    entry = catalog["devices"].get(device)
     if not isinstance(entry, dict):
-        raise RuntimeError("Recovery update catalog does not contain infiniti")
+        raise RuntimeError("Recovery update catalog does not contain " + device)
 
     ota_parts = with_urls(package_parts)
-    entry["filename"] = PACKAGE_NAME
+    entry["filename"] = package_name
     entry["size"] = package_path.stat().st_size
     entry["sha256"] = sha256(package_path)
     entry["ota_url"] = ota_parts[0]["url"]
@@ -131,7 +134,7 @@ def main() -> None:
         "schema": 1,
         "build_tag": release_tag,
         "image": {
-            "filename": IMAGE_NAME,
+            "filename": image_name,
             "size": image_path.stat().st_size,
             "sha256": sha256(image_path),
             "parts": [
@@ -140,7 +143,7 @@ def main() -> None:
             ],
         },
         "ota_package": {
-            "filename": PACKAGE_NAME,
+            "filename": package_name,
             "size": package_path.stat().st_size,
             "sha256": sha256(package_path),
             "parts": ota_parts,
@@ -167,8 +170,8 @@ def main() -> None:
         *image_part_urls,
         "",
         "To join manually in Windows Command Prompt from the downloaded folder:",
-        f"copy /b {image_copy} {IMAGE_NAME}",
-        f"copy /b {package_copy} {PACKAGE_NAME}",
+        f"copy /b {image_copy} {image_name}",
+        f"copy /b {package_copy} {package_name}",
         "Verify the joined image and package against SHA256SUMS before flashing.",
     ]
     (asset_dir / "GITEE-DOWNLOADS.txt").write_text(

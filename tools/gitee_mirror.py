@@ -16,7 +16,7 @@ REPOSITORIES = {
 }
 
 
-def request(path, data=None, authenticated=False):
+def request(path, data=None, authenticated=False, method=None):
     values = dict(data or {})
     if authenticated:
         values["access_token"] = os.environ["GITEE_TOKEN"]
@@ -26,7 +26,7 @@ def request(path, data=None, authenticated=False):
     if query:
         url += "?" + query
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, data=body), timeout=45) as response:
+        with urllib.request.urlopen(urllib.request.Request(url, data=body, method=method), timeout=45) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
         if error.code == 404 and data is None:
@@ -63,8 +63,10 @@ def ensure_art():
                         "description": "AERA Recovery for OnePlus 16 art: source mirror and verified update assets",
                         "private": "false", "auto_init": "false"}, authenticated=True)
         created = True
-    expected_url = "https://gitee.com/" + repository
-    if value is None or value.get("html_url", "").lower().rstrip("/") != expected_url.lower() or value.get("private"):
+    if value is not None and value.get("full_name", "").lower() == repository.lower() and value.get("private"):
+        value = request("repos/" + repository, {"name": repository.split("/")[1], "private": "false"},
+                        authenticated=True, method="PATCH")
+    if value is None or value.get("full_name", "").lower() != repository.lower() or value.get("private"):
         safe = {key: value.get(key) for key in ("id", "full_name", "path", "html_url", "private", "public")} if isinstance(value, dict) else {}
         raise ValueError("The art Gitee mirror identity differs: " + json.dumps(safe))
     return {"repository": repository, "public": True, "created": created, "url": value["html_url"]}
