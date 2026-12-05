@@ -34,6 +34,7 @@ jobs:
       GITEE_REPOSITORY: zaomi/android_device_oneplus_infiniti-AERA
       CCACHE_EXEC: /usr/bin/ccache
       USE_CCACHE: "1"
+      GOGC: "50"
 
     steps:
       - name: Check out infiniti device tree
@@ -180,7 +181,7 @@ jobs:
           source build/envsetup.sh
           lunch twrp_infiniti-bp2a-eng
 
-          m -j2 adbd curl recoveryimage &
+          m -j1 adbd curl recoveryimage &
           build_pid=$!
           while kill -0 "$build_pid" 2>/dev/null; do
             sleep 60

@@ -10,16 +10,12 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
-import uuid
 
 
 REPOSITORIES = {
     "infiniti": "zaomi/android_device_oneplus_infiniti-AERA",
     "art": "zaomi/android_device_oneplus_art-AERA",
 }
-BATCH_BYTES = 8 * 1024 * 1024
-PREFIX_BYTES = 8 * 1024 * 1024
-MAX_PUSH_PACK_BYTES = 12 * 1024 * 1024
 
 
 def request(path, data=None, authenticated=False, method=None):
@@ -45,7 +41,7 @@ def request(path, data=None, authenticated=False, method=None):
 def git(directory, *arguments, data=None, authenticated=False):
     environment = os.environ.copy()
     environment["GIT_TERMINAL_PROMPT"] = "0"
-    command = ["git", "-C", str(directory), "-c", "credential.helper=", "-c", "http.version=HTTP/1.1",
+    command = ["git", "-C", str(directory), "-c", "credential.helper=", "-c", "http.sslBackend=openssl", "-c", "http.version=HTTP/1.1",
                "-c", "http.postBuffer=524288000", "-c", "pack.window=50", "-c", "pack.depth=50"]
     if authenticated:
         command += ["-c", 'credential.helper=!f() { printf "username=zaomi\\npassword=%s\\n" "$GITEE_TOKEN"; }; f']
@@ -116,117 +112,37 @@ def remote_ref(directory, branch):
 
 
 def publish_index(directory, branch, parent, message):
-    changed = list(filter(None, git(directory, "diff", "--cached", "--name-only", "-z").decode().split("\0")))
+    changed = git(directory, "diff", "--cached", "--name-only").strip()
     if not changed:
         if parent is None:
             raise ValueError("Cannot publish an empty mirror")
-        return {"commit": parent, "batches": [], "incremental_pack_bytes": 0, "staging_ref_removed": True}
+        return {"commit": parent, "incremental_pack_bytes": 0, "direct_push": True}
     expected_tree = git(directory, "write-tree").decode().strip()
-    metadata = {"catalog.json", "catalog-nightly.json", "GITEE-SOURCE.json", "assets-manifest.txt"}
-    changed.sort(key=lambda name: (name in metadata, name))
-    batches, batch, size, prefixes = [], [], 0, {}
-    for name in changed:
-        path = directory / name
-        amount = path.stat().st_size if path.is_file() else 0
-        if amount > PREFIX_BYTES:
-            if batch:
-                batches.append({"names": batch})
-                batch, size = [], 0
-            mode = git(directory, "ls-files", "-s", "--", name).decode().split()[0]
-            payload = git(directory, "show", ":" + name)
-            prefixes[name] = {"mode": mode, "data": payload}
-            end = PREFIX_BYTES
-            while True:
-                batches.append({"names": [name], "prefix_bytes": end})
-                if end == len(payload):
-                    break
-                end = min(len(payload), end + min(PREFIX_BYTES, max(1, end // 2)))
-            continue
-        if batch and size + amount > BATCH_BYTES:
-            batches.append({"names": batch})
-            batch, size = [], 0
-        batch.append(name)
-        size += amount
-    if batch:
-        batches.append({"names": batch})
-    git(directory, "read-tree", "HEAD" if parent else "--empty")
-    staging = "aera-upload-" + uuid.uuid4().hex[:20]
-    if remote_ref(directory, staging) is not None:
-        raise ValueError("The unique upload staging branch already exists")
-    print(json.dumps({"upload_staging_branch": staging, "target_branch": branch,
-                      "target_parent": parent, "planned_batches": len(batches)}), flush=True)
-    prepared = []
-    previous = parent
-    for index, batch in enumerate(batches, 1):
-        names = batch["names"]
-        if "prefix_bytes" in batch:
-            name = names[0]
-            prefix = prefixes[name]
-            blob = git(directory, "hash-object", "-w", "--stdin", data=prefix["data"][:batch["prefix_bytes"]]).decode().strip()
-            git(directory, "update-index", "--add", "--cacheinfo", prefix["mode"] + "," + blob + "," + name)
-        else:
-            git(directory, "add", "--all", "--", *names)
-            normalizable = [name for name in names if (directory / name).is_file()]
-            if normalizable:
-                git(directory, "add", "--renormalize", "--", *normalizable)
-        if not git(directory, "diff", "--cached", "--name-only").strip():
-            continue
-        git(directory, "commit", "--quiet", "-m", f"{message} ({index}/{len(batches)})")
-        commit = git(directory, "rev-parse", "HEAD").decode().strip()
-        pack = git(directory, "pack-objects", "--revs", "--thin", "--stdout", "--delta-base-offset",
-                   data=(commit + "\n" + ("^" + previous + "\n" if previous else "")).encode())
-        if len(pack) > MAX_PUSH_PACK_BYTES:
-            raise ValueError("A mirror upload batch is too large; split its source files before publishing")
-        record = {"batch": index, "commit": commit, "parent": previous, "files": len(names), "pack_bytes": len(pack)}
-        if "prefix_bytes" in batch:
-            record["prefix_bytes"] = batch["prefix_bytes"]
-        prepared.append(record)
-        previous = commit
+    git(directory, "commit", "--quiet", "-m", message)
     commit = git(directory, "rev-parse", "HEAD").decode().strip()
     if git(directory, "rev-parse", "HEAD^{tree}").decode().strip() != expected_tree:
-        raise ValueError("The staged batches do not reconstruct the reviewed complete tree")
-    total_pack_bytes = sum(item["pack_bytes"] for item in prepared)
+        raise ValueError("The committed mirror differs from the reviewed complete tree")
+    pack = git(directory, "pack-objects", "--revs", "--thin", "--stdout", "--delta-base-offset",
+               data=(commit + "\n" + ("^" + parent + "\n" if parent else "")).encode())
     budget_text = os.environ.get("AERA_MIRROR_PACK_BUDGET_BYTES", "")
     if budget_text and (not budget_text.isdecimal() or int(budget_text) <= 0):
         raise ValueError("The mirror pack budget must be a positive byte count")
-    print(json.dumps({"prepared_batches": len(prepared), "incremental_pack_bytes": total_pack_bytes,
+    print(json.dumps({"prepared_commit": commit, "incremental_pack_bytes": len(pack),
                       "pack_budget_bytes": int(budget_text) if budget_text else None,
-                      "verified_tree": expected_tree}), flush=True)
-    if budget_text and total_pack_bytes > int(budget_text):
+                      "verified_tree": expected_tree, "direct_push": True}), flush=True)
+    if budget_text and len(pack) > int(budget_text):
         raise ValueError("The complete mirror exceeds its verified capacity budget; nothing was uploaded")
     if remote_ref(directory, branch) != parent:
         raise ValueError("The published branch changed during preparation")
-    uploaded = []
-    for record in prepared:
-        uploaded_commit = record["commit"]
-        print(json.dumps(record), flush=True)
-        try:
-            git(directory, "push", "origin", uploaded_commit + ":refs/heads/" + staging, authenticated=True)
-        except RuntimeError:
-            if remote_ref(directory, staging) != uploaded_commit:
-                raise
-        if remote_ref(directory, staging) != uploaded_commit:
-            raise ValueError("The uploaded batch commit differs from the staging branch")
-        uploaded.append(record)
-    current = remote_ref(directory, branch)
-    if current not in (parent, commit):
-        raise ValueError("The published branch changed during upload; refusing to replace its history")
-    if current != commit:
-        try:
-            git(directory, "push", "origin", "HEAD:refs/heads/" + branch, authenticated=True)
-        except RuntimeError:
-            if remote_ref(directory, branch) != commit:
-                raise
+    try:
+        git(directory, "push", "origin", "HEAD:refs/heads/" + branch, authenticated=True)
+    except RuntimeError:
+        if remote_ref(directory, branch) != commit:
+            raise
     if remote_ref(directory, branch) != commit:
-        raise ValueError("The atomic mirror branch update did not match its prepared commit")
-    if remote_ref(directory, staging) != commit:
-        raise ValueError("The owned upload branch changed; refusing to remove it")
-    git(directory, "push", "origin", ":refs/heads/" + staging, authenticated=True)
-    if remote_ref(directory, staging) is not None:
-        raise ValueError("The completed upload staging branch remains")
-    return {"commit": commit, "batches": uploaded,
-            "incremental_pack_bytes": sum(item["pack_bytes"] for item in uploaded),
-            "verified_tree": expected_tree, "atomic_branch_update": True, "staging_ref_removed": True}
+        raise ValueError("The published mirror branch differs from the prepared commit")
+    return {"commit": commit, "incremental_pack_bytes": len(pack), "verified_tree": expected_tree,
+            "direct_push": True, "fast_forward_only": True, "remote_commit_verified": True}
 
 
 def publish_source(target, source, checkout, revision):
@@ -300,6 +216,7 @@ def publish_source(target, source, checkout, revision):
     (checkout / "GITEE-SOURCE.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     git(checkout, "add", "--all")
     for record in records:
+        git(checkout, "update-index", "--chmod=" + ("+x" if record["mode"] == "100755" else "-x"), "--", record["path"])
         if hashlib.sha256(git(checkout, "show", ":" + record["path"])).hexdigest() != record["sha256"]:
             raise ValueError("Source mirror index bytes differ")
     uploaded = publish_index(checkout, branch, parent, "Mirror art AERA source " + revision)
