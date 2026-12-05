@@ -31,7 +31,9 @@ def request(path, data=None, authenticated=False):
     except urllib.error.HTTPError as error:
         if error.code == 404 and data is None:
             return None
-        raise RuntimeError("Gitee request failed with HTTP " + str(error.code)) from None
+        detail = error.read().decode("utf-8", "replace")
+        detail = detail.replace(os.environ.get("GITEE_TOKEN", "\0"), "[REDACTED]")
+        raise RuntimeError("Gitee request failed with HTTP " + str(error.code) + ": " + detail[:1200]) from None
 
 
 def git(directory, *arguments, data=None, authenticated=False):
@@ -50,6 +52,8 @@ def git(directory, *arguments, data=None, authenticated=False):
 def ensure_art():
     repository = REPOSITORIES["art"]
     value = request("repos/" + repository)
+    if value is None:
+        value = request("repos/" + repository, authenticated=True)
     created = False
     if value is None:
         identity = request("user", authenticated=True)
