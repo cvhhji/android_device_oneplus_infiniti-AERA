@@ -41,14 +41,25 @@ def request(path, data=None, authenticated=False, method=None):
 def git(directory, *arguments, data=None, authenticated=False):
     environment = os.environ.copy()
     environment["GIT_TERMINAL_PROMPT"] = "0"
-    command = ["git", "-C", str(directory), "-c", "credential.helper=", "-c", "http.version=HTTP/1.1"]
+    command = ["git", "-C", str(directory), "-c", "credential.helper=", "-c", "http.version=HTTP/1.1",
+               "-c", "http.postBuffer=524288000"]
     if authenticated:
         command += ["-c", 'credential.helper=!f() { printf "username=zaomi\\npassword=%s\\n" "$GITEE_TOKEN"; }; f']
-    result = subprocess.run(command + list(arguments), input=data, capture_output=True, env=environment,
-                            timeout=900 if "push" in arguments else 240)
+    pushing = bool(arguments) and arguments[0] == "push"
+    arguments = ("push", "--progress", *arguments[1:]) if pushing else arguments
+    try:
+        result = subprocess.run(command + list(arguments), input=data, capture_output=True, env=environment,
+                                timeout=900 if pushing else 240)
+    except subprocess.TimeoutExpired as error:
+        detail = (error.stderr or b"").decode("utf-8", "replace")
+        detail = detail.replace(environment.get("GITEE_TOKEN", "\0"), "[REDACTED]")
+        raise RuntimeError("Git operation timed out; inspect remote refs before retrying. " + detail[-2500:]) from None
     if result.returncode:
         output = result.stderr.decode("utf-8", "replace").replace(environment.get("GITEE_TOKEN", "\0"), "[REDACTED]")
         raise RuntimeError(output)
+    if pushing:
+        output = result.stderr.decode("utf-8", "replace").replace(environment.get("GITEE_TOKEN", "\0"), "[REDACTED]")
+        print(output[-3500:], flush=True)
     return result.stdout
 
 
