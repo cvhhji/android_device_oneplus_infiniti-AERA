@@ -1,0 +1,41 @@
+name: Publish verified AERA mirrors
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Device mirror to configure or publish
+        type: choice
+        options:
+          - art
+          - infiniti
+        required: true
+      initialize_only:
+        description: Create the public art Gitee repository without publishing a build
+        type: boolean
+        default: true
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aera-mirror-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Initialize art cloud mirror
+        if: inputs.initialize_only == true && inputs.target == 'art'
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: python3 -B tools/gitee_mirror.py initialize-art
+      - name: Require a reviewed release for publication
+        if: inputs.initialize_only != true
+        run: |
+          printf 'Release publication inputs must be configured before publishing.\n' >&2
+          exit 1
