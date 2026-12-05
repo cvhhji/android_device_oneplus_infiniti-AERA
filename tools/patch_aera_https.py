@@ -30,7 +30,7 @@ def main() -> None:
     plugins = replace_function(
         plugins,
         "bool DownloadSingleUrl(",
-        "bool DownloadGiteePluginParts(",
+        "constexpr uint64_t kPluginMirrorPartSize =",
         '''bool DownloadSingleUrl(const std::string &url, const std::string &path,
                        uint64_t limit, Progress *progress = nullptr,
                        unsigned progress_start = 0, unsigned progress_end = 0,
@@ -58,6 +58,9 @@ def main() -> None:
     )
     if plugins.count("                           total, expected_size))") != 1:
         raise SystemExit("Plugin multipart download is missing its whole-package offset")
+    declaration = "constexpr uint64_t kPluginMirrorPartSize = 8ULL * 1024 * 1024;"
+    if plugins.count(declaration) != 1 or plugins.index(declaration) > plugins.index("bool DownloadGiteePluginParts("):
+        raise SystemExit("Plugin multipart size declaration is missing or out of scope")
     plugins_path.write_text(plugins, encoding="utf-8", newline="\n")
 
     updater_path = recovery / "aeraui/features/update/update_manager.cpp"
