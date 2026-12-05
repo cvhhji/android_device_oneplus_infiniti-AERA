@@ -29,7 +29,7 @@ def request(path, data=None, authenticated=False):
         with urllib.request.urlopen(urllib.request.Request(url, data=body), timeout=45) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
-        if error.code == 404:
+        if error.code == 404 and data is None:
             return None
         raise RuntimeError("Gitee request failed with HTTP " + str(error.code)) from None
 
@@ -52,12 +52,17 @@ def ensure_art():
     value = request("repos/" + repository)
     created = False
     if value is None:
+        identity = request("user", authenticated=True)
+        if identity is None or identity.get("login") != "zaomi":
+            raise ValueError("The configured Gitee credential does not own the zaomi namespace")
         value = request("user/repos", {"name": repository.split("/")[1], "path": repository.split("/")[1],
                         "description": "AERA Recovery for OnePlus 16 art: source mirror and verified update assets",
                         "private": "false", "auto_init": "false"}, authenticated=True)
         created = True
-    if value is None or value.get("full_name", "").lower() != repository.lower() or value.get("private"):
-        raise ValueError("The art Gitee mirror is not the intended public repository")
+    expected_url = "https://gitee.com/" + repository
+    if value is None or value.get("html_url", "").lower().rstrip("/") != expected_url.lower() or value.get("private"):
+        safe = {key: value.get(key) for key in ("id", "full_name", "path", "html_url", "private", "public")} if isinstance(value, dict) else {}
+        raise ValueError("The art Gitee mirror identity differs: " + json.dumps(safe))
     return {"repository": repository, "public": True, "created": created, "url": value["html_url"]}
 
 
