@@ -44,7 +44,8 @@ def git(directory, *arguments, data=None, authenticated=False):
     command = ["git", "-C", str(directory), "-c", "credential.helper=", "-c", "http.version=HTTP/1.1"]
     if authenticated:
         command += ["-c", 'credential.helper=!f() { printf "username=zaomi\\npassword=%s\\n" "$GITEE_TOKEN"; }; f']
-    result = subprocess.run(command + list(arguments), input=data, capture_output=True, env=environment, timeout=240)
+    result = subprocess.run(command + list(arguments), input=data, capture_output=True, env=environment,
+                            timeout=900 if "push" in arguments else 240)
     if result.returncode:
         output = result.stderr.decode("utf-8", "replace").replace(environment.get("GITEE_TOKEN", "\0"), "[REDACTED]")
         raise RuntimeError(output)
