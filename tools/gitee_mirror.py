@@ -238,13 +238,55 @@ def github_api(path):
     return json.loads(result.stdout)
 
 
+def verify_delivery_run(repository, revision, run, chain=None, read_api=github_api):
+    if run["status"] != "completed" or run["conclusion"] != "success":
+        raise ValueError("The exact delivery workflow has not succeeded")
+    if run["head_sha"] == revision and run["path"] == ".github/workflows/build-aera.yml":
+        if chain is not None:
+            raise ValueError("A single-stage native build has unexpected assembly metadata")
+        return {"native_run_id": run["id"], "native_run_number": run["run_number"],
+                "native_source_commit": revision, "assembly_run_id": None, "build_chain_verified": True}
+    if (repository != "cvhhji/android_device_oneplus_art-AERA"
+            or run["path"] != ".github/workflows/assemble-native-art.yml" or chain is None):
+        raise ValueError("The delivery workflow does not identify the compiled source")
+    if (chain["repository"] != repository or chain["native_source_commit"] != revision
+            or chain["assembly_commit"] != run["head_sha"] or chain["assembly_run_id"] != run["id"]):
+        raise ValueError("The native and assembly source identifiers differ")
+    native = read_api(f"repos/{repository}/actions/runs/{chain['native_run_id']}")
+    if (native["head_sha"] != revision or native["status"] != "completed"
+            or native["path"] != ".github/workflows/build-aera.yml"
+            or native["run_number"] != chain["native_run_number"]):
+        raise ValueError("The exact native build metadata differs")
+    job = read_api(f"repos/{repository}/actions/jobs/{chain['native_job_id']}")
+    if job["run_id"] != native["id"] or job["head_sha"] != revision:
+        raise ValueError("The native job belongs to another build")
+    steps = {item["name"]: item for item in job["steps"]}
+    for name in ("Build AERA recovery image and installer ZIP", "Retain the native art build before final assembly"):
+        if steps.get(name, {}).get("conclusion") != "success":
+            raise ValueError("The native compile and checkpoint upload must have succeeded")
+    expected = {"AERA-native-art-" + revision, "AERA-upstream-" + revision}
+    artifacts = chain["native_artifacts"]
+    if len(artifacts) != 2 or {item["name"] for item in artifacts} != expected:
+        raise ValueError("The native checkpoint inventory differs")
+    for artifact in artifacts:
+        remote = read_api(f"repos/{repository}/actions/artifacts/{artifact['id']}")
+        if (remote["workflow_run"]["id"] != native["id"] or remote["workflow_run"]["head_sha"] != revision
+                or remote["digest"] != artifact["github_digest"]
+                or remote["digest"] != "sha256:" + artifact["verified_download_sha256"]):
+            raise ValueError("The native checkpoint digest differs")
+    return {"native_run_id": native["id"], "native_run_number": native["run_number"],
+            "native_source_commit": revision, "assembly_run_id": run["id"],
+            "assembly_commit": run["head_sha"], "build_chain_verified": True}
+
+
 def prepare_release(target, revision, tag, run_id, destination):
     if not re.fullmatch(r"[0-9a-f]{40}", revision) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", tag):
         raise ValueError("Release source or tag is invalid")
     repository = f"cvhhji/android_device_oneplus_{target}-AERA"
     run = github_api(f"repos/{repository}/actions/runs/{run_id}")
-    if run["head_sha"] != revision or run["status"] != "completed" or run["conclusion"] != "success":
-        raise ValueError("The exact release source has not passed its cloud build")
+    staged = target == "art" and run["path"] == ".github/workflows/assemble-native-art.yml"
+    if run["status"] != "completed" or run["conclusion"] != "success":
+        raise ValueError("The exact release workflow has not succeeded")
     reference = github_api(f"repos/{repository}/git/ref/tags/{tag}")["object"]
     if reference["type"] == "tag":
         reference = github_api(f"repos/{repository}/git/tags/{reference['sha']}")["object"]
@@ -254,6 +296,8 @@ def prepare_release(target, revision, tag, run_id, destination):
     image = f"AERA-{target}-aera-17.0-" + ("vendor_boot.img" if target == "art" else "recovery.img")
     package = f"AERA-{target}-aera-17.0-recovery.zip"
     patterns = [image, package, "SHA256SUMS", "SOURCE_COMMIT", "catalog.json", "catalog-nightly.json"]
+    if staged:
+        patterns += ["BUILD_CHAIN.json", "PACKAGE_COMMIT"]
     command = ["gh", "release", "download", tag, "--repo", repository, "--dir", str(destination)]
     for name in patterns:
         command += ["--pattern", name]
@@ -262,6 +306,10 @@ def prepare_release(target, revision, tag, run_id, destination):
         raise RuntimeError("Cannot download all reviewed GitHub release assets")
     if (destination / "SOURCE_COMMIT").read_text().strip() != revision:
         raise ValueError("The release source metadata differs from the build")
+    chain = json.loads((destination / "BUILD_CHAIN.json").read_text()) if staged else None
+    verify_delivery_run(repository, revision, run, chain)
+    if staged and (destination / "PACKAGE_COMMIT").read_text().strip() != run["head_sha"]:
+        raise ValueError("The release assembly source metadata differs")
     checksums = dict((line.split(maxsplit=1)[1].lstrip("*"), line.split(maxsplit=1)[0])
                      for line in (destination / "SHA256SUMS").read_text().splitlines())
     for name in (image, package):
