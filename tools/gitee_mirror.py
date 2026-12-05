@@ -41,9 +41,12 @@ def request(path, data=None, authenticated=False, method=None):
 def git(directory, *arguments, data=None, authenticated=False):
     environment = os.environ.copy()
     environment["GIT_TERMINAL_PROMPT"] = "0"
-    command = ["git", "-C", str(directory), "-c", "credential.helper=", "-c", "http.sslBackend=openssl", "-c", "http.version=HTTP/1.1",
+    environment["GCM_INTERACTIVE"] = "never"
+    command = ["git", "-C", str(directory), "-c", "http.sslBackend=openssl", "-c", "http.version=HTTP/1.1",
                "-c", "http.postBuffer=524288000", "-c", "pack.window=50", "-c", "pack.depth=50"]
-    if authenticated:
+    if not authenticated or environment.get("GITEE_TOKEN"):
+        command += ["-c", "credential.helper="]
+    if authenticated and environment.get("GITEE_TOKEN"):
         command += ["-c", 'credential.helper=!f() { printf "username=zaomi\\npassword=%s\\n" "$GITEE_TOKEN"; }; f']
     pushing = bool(arguments) and arguments[0] == "push"
     arguments = ("push", "--progress", *arguments[1:]) if pushing else arguments
