@@ -1,68 +1,55 @@
-# AERA Recovery Project device tree for OnePlus 15
+# AERA Recovery Project for OnePlus 15
 
-Device codename: `infiniti`
+一加 15（`infiniti`）的 AERA Recovery 设备树，保留原 OrangeFox 设备树历史，并持续适配 AERA 原生功能。
 
-Platform: Qualcomm SM8850 (`canoe`)
-Recovery partition limit: 100 MiB
+| 项目 | 配置 |
+| --- | --- |
+| 机型 | OnePlus 15 |
+| 设备代号 | `infiniti` |
+| 平台 | Qualcomm SM8850（`canoe`） |
+| 设备树分支 | `aera-16.0` |
+| 恢复分区 | 独立 `recovery`，100 MiB |
+| 界面默认值 | 简体中文、北京时间、24 小时制 |
 
-This tree preserves the history of the original OrangeFox device tree while
-carrying the OnePlus 15 integration for AERA Recovery Project R1.0.
+## 功能支持
 
-## Hardware support
+- 显示、触摸、文件管理及文件级加密数据访问。
+- A/B 分区安装、备份与还原、ADB、MTP、ADB 旁载和 Fastbootd。
+- Wi-Fi、振动、手电筒和充电状态。
+- Adreno 840 图形与匹配的 gen80200 固件。
+- 使用已安装原厂系统的 Qualcomm AGM/PAL 音频服务。
+- KernelSU、KernelSU Next、SukiSU Ultra 集成，以及签名插件和在线更新。
 
-- Display and touch
-- File-based encryption
-- A/B flashing, backup/restore, ADB, MTP, and fastbootd
-- Wi-Fi
-- Haptics and flashlight
-- Adreno 840 recovery rendering with matching gen80200 firmware
-- Qualcomm AGM/PAL audio using the installed OP15 stock partitions
-- KernelSU, KernelSU Next, and SukiSU Ultra support
+图形、音频等设备依赖来自匹配的一加 15 原厂系统。功能支持范围以对应版本的发布说明和实机验收结果为准。
 
-The proprietary graphics and audio files in this repository were extracted
-from the matching OnePlus 15 stock OTA. Do not reuse them on another platform.
+## 下载与更新
 
-## GitHub Actions builds and releases
+从 [GitHub Releases](https://github.com/cvhhji/android_device_oneplus_infiniti-AERA/releases) 下载版本对应的镜像、签名安装 ZIP 和 `SHA256SUMS`。
 
-Pushing to `aera-16.0` or starting **Build AERA Recovery infiniti** manually
-syncs the AERA `aera-16.0` Android 16 source and builds on GitHub Actions. The
-`17.0` text is the requested artifact and release naming; it does not change
-the upstream Android 16 source branch.
+已安装 AERA 时，可在“检查更新”选择稳定版或每夜版。安装器识别实际启动槽位，只更新该槽的 `recovery` 分区。此设备使用独立恢复分区，安装包不能与一加 16 的 `vendor_boot` 包混用。
 
-Each successful build publishes the AVB-transplanted recovery image, the
-matching signed AERA installer ZIP, SHA256SUMS, and stable/nightly update
-catalogs to GitHub Releases. When configured, the recovery image and update
-catalogs can be published to Gitee with a direct Git push. The updater uses
-Gitee first and falls back to this GitHub repository.
+更新目录优先使用 [Gitee 镜像](https://gitee.com/zaomi/android_device_oneplus_infiniti-AERA)，GitHub Release 提供备用下载。设备收到更新取决于对应通道是否已上传该版本；Actions 构建成功后仍需核验和发布产物。
 
-The signed plugin catalog, its signature, and all hash-pinned packages are
-stored in `vendor/aera-plugins/` on this branch. The recovery's plugin manager
-downloads these repository files from Gitee Raw first and GitHub Raw as a
-fallback, then checks the catalog signature and package hashes. Update the
-catalog and package files together when refreshing the plugin set.
+## 构建与产物
 
-Gitee requires login for anonymous Raw downloads of large files, even when
-they were uploaded with Git. Packages larger than 8 MiB therefore also have
-8 MiB `.part0`, `.part1`, ... files next to the complete original package.
-The recovery downloads and joins the parts automatically, then validates the
-complete package against its size and SHA-256 from the signed catalog. The
-GitHub fallback downloads the complete original package.
+使用本仓库 [GitHub Actions](https://github.com/cvhhji/android_device_oneplus_infiniti-AERA/actions/workflows/build-aera.yml) 的 **Build AERA Recovery infiniti** 工作流。推送 `aera-16.0` 的有效构建变更，或手动运行工作流，即可同步固定版本的 AERA 源码并编译。
 
-Plugin and OTA transfers use the Android curl client with the Mozilla CA
-bundle, HTTPS-only redirects, IPv4 resolution, bounded connection/transfer
-timeouts, and cleanup of the entire download process group. Transfer status
-is reported explicitly even when recovery's global SIGCHLD handler reaps a
-child. Multipart progress updates while each part downloads. DHCP DNS is
-preserved, with mainland public resolvers ahead of overseas fallback servers.
-Package retries resume partial data when the server supports HTTP Range.
+上游构建平台为 Android 16 的 `aera-16.0`；产物中的 `17.0` 是本仓库的版本命名。主要交付文件为：
 
-To refresh the Gitee plugin mirror, run
-`python3 tools/prepare_aera_plugin_parts.py`, commit the catalog, packages,
-and generated parts, then push `aera-16.0` directly to
-`https://gitee.com/zaomi/android_device_oneplus_infiniti-AERA.git`.
-This plugin upload does not use GitHub Actions. Recovery image compilation
-and GitHub Release publication continue to run in GitHub Actions.
+- `AERA-infiniti-aera-17.0-recovery.img`
+- `AERA-infiniti-aera-17.0-recovery.zip`
+- `SHA256SUMS`、`SOURCE_COMMIT`、精确依赖清单和稳定／每夜更新目录。
 
-The build defaults to Simplified Chinese, Beijing time (UTC+8 without daylight
-saving), and a 24-hour clock. Gitee provides a mainland-accessible mirror; the
-GitHub release remains available as a fallback.
+## 插件与镜像
+
+签名插件目录和固定摘要的插件包位于 `vendor/aera-plugins/`。插件管理器优先访问 Gitee，失败后使用 GitHub，下载后验证目录签名及完整包摘要。大文件镜像采用分片下载并自动重组。
+
+Gitee 镜像通过本机直接 Git 上传维护。源码推送、Actions 成功和镜像上传是独立步骤，不代表已同步发布。
+
+## 上游与致谢
+
+- [AERA Recovery Project](https://github.com/AERA-Recovery)
+- [上游 infiniti 设备树](https://github.com/AERA-Recovery/android_device_oneplus_infiniti-AERA)
+- 原 OrangeFox 设备树及相关开源项目贡献者。
+
+本 README 参考上游的设备信息、硬件支持和构建结构，并补充本仓库的交付与更新方式。
