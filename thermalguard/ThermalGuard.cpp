@@ -13,6 +13,8 @@
 #include <utility>
 #include <vector>
 
+#include "UiBoostLease.hpp"
+
 namespace {
 
 constexpr auto kPollInterval = std::chrono::seconds(3);
@@ -79,6 +81,18 @@ bool WriteInt(const std::string& path, int64_t value) {
         return false;
     output << value;
     return output.good();
+}
+
+void RecoverUiBoost() {
+    const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+    aera::RecoverExpiredUiBoost(static_cast<uint64_t>(now),
+        [](int64_t* current) {
+            return ReadInt("/sys/devices/system/cpu/cpufreq/policy6/scaling_min_freq", current);
+        },
+        [](int64_t original) {
+            return WriteInt("/sys/devices/system/cpu/cpufreq/policy6/scaling_min_freq", original);
+        });
 }
 
 bool StartsWith(const std::string& value, const std::string& prefix) {
@@ -365,8 +379,10 @@ int main() {
             reapply_samples = 0;
         }
 
-        for (int i = 0; i < kPollInterval.count() && g_running; ++i)
+        for (int i = 0; i < kPollInterval.count() && g_running; ++i) {
+            RecoverUiBoost();
             std::this_thread::sleep_for(std::chrono::seconds(1));
+        }
     }
 
     Restore(&policies);

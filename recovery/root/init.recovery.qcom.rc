@@ -1,6 +1,10 @@
 import /init.recovery.wifi.rc
 import /init.recovery.fingerprint.rc
 
+on init
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor walt
+    write /sys/devices/system/cpu/cpufreq/policy6/scaling_governor walt
+
 on early-init
 
     setprop vendor.gralloc.enable_snapalloc true

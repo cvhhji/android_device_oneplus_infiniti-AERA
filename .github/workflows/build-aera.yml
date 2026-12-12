@@ -144,6 +144,7 @@ jobs:
 
       - name: Set Simplified Chinese, Beijing time, and 24-hour defaults
         run: |
+          python3 "$GITHUB_WORKSPACE/tools/patch_ui_interaction_policy.py" "$AERA_ROOT"
           python3 "$GITHUB_WORKSPACE/tools/patch_aera_defaults.py" \
             "$AERA_ROOT/bootable/recovery"
           python3 "$GITHUB_WORKSPACE/tools/patch_aera_time.py" \
