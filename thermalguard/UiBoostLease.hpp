@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <fstream>
 #include <unistd.h>
+#include "InteractionQos.hpp"
 
 namespace aera {
 
@@ -13,11 +14,29 @@ bool RecoverExpiredUiBoost(uint64_t now, ReadFloor read_floor, WriteFloor write_
     uint64_t original = 0, target = 0, deadline = 0;
     std::ifstream lease(path);
     if (!(lease >> owner >> original >> target >> deadline) || owner <= 0 ||
-        original == 0 || original > 1497600 || target != 1497600 || deadline == 0 || now < deadline)
+        original == 0 || original > target ||
+        (target != 1497600 && target != kUiInteractionCpuFloor) || deadline == 0 || now < deadline)
         return false;
     int64_t current = 0;
     if (!read_floor(&current)) return false;
     if (current == static_cast<int64_t>(target) && !write_floor(original)) return false;
+    unlink(path);
+    return true;
+}
+
+template <typename ReadLevel, typename WriteLevel>
+bool RecoverExpiredUiGpuBoost(uint64_t now, ReadLevel read_level, WriteLevel write_level,
+                              const char* path = "/tmp/aera-ui-gpu-boost") {
+    int owner = 0;
+    int original = -1, target = -1;
+    uint64_t frequency = 0, deadline = 0;
+    std::ifstream lease(path);
+    if (!(lease >> owner >> original >> target >> frequency >> deadline) || owner <= 0 ||
+        original < 0 || target < 0 || original >= 128 || target >= original ||
+        frequency != kUiInteractionGpuFrequency || deadline == 0 || now < deadline) return false;
+    int64_t current = 0;
+    if (!read_level(&current)) return false;
+    if (current == target && !write_level(original)) return false;
     unlink(path);
     return true;
 }

@@ -279,7 +279,7 @@ def verify_delivery_run(repository, revision, run, chain=None, read_api=github_a
             "assembly_commit": run["head_sha"], "build_chain_verified": True}
 
 
-def prepare_release(target, revision, tag, run_id, destination):
+def prepare_release(target, revision, tag, run_id, destination, build_chain=None):
     if not re.fullmatch(r"[0-9a-f]{40}", revision) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", tag):
         raise ValueError("Release source or tag is invalid")
     repository = f"cvhhji/android_device_oneplus_{target}-AERA"
@@ -295,21 +295,21 @@ def prepare_release(target, revision, tag, run_id, destination):
     destination.mkdir(parents=True, exist_ok=True)
     image = f"AERA-{target}-aera-17.0-" + ("vendor_boot.img" if target == "art" else "recovery.img")
     package = f"AERA-{target}-aera-17.0-recovery.zip"
-    patterns = [image, package, "SHA256SUMS", "SOURCE_COMMIT", "catalog.json", "catalog-nightly.json"]
-    if staged:
-        patterns += ["BUILD_CHAIN.json", "PACKAGE_COMMIT"]
+    patterns = [image, package, "SHA256SUMS", "catalog.json", "catalog-nightly.json"]
+    if target != "art":
+        patterns.append("SOURCE_COMMIT")
+    if staged and (build_chain is None or not build_chain.is_file()):
+        raise ValueError("A staged release requires the retained Actions BUILD_CHAIN.json")
     command = ["gh", "release", "download", tag, "--repo", repository, "--dir", str(destination)]
     for name in patterns:
         command += ["--pattern", name]
     result = subprocess.run(command, capture_output=True, timeout=240)
     if result.returncode:
         raise RuntimeError("Cannot download all reviewed GitHub release assets")
-    if (destination / "SOURCE_COMMIT").read_text().strip() != revision:
+    if target != "art" and (destination / "SOURCE_COMMIT").read_text().strip() != revision:
         raise ValueError("The release source metadata differs from the build")
-    chain = json.loads((destination / "BUILD_CHAIN.json").read_text()) if staged else None
+    chain = json.loads(build_chain.read_text()) if staged else None
     verify_delivery_run(repository, revision, run, chain)
-    if staged and (destination / "PACKAGE_COMMIT").read_text().strip() != run["head_sha"]:
-        raise ValueError("The release assembly source metadata differs")
     checksums = dict((line.split(maxsplit=1)[1].lstrip("*"), line.split(maxsplit=1)[0])
                      for line in (destination / "SHA256SUMS").read_text().splitlines())
     for name in (image, package):
@@ -394,6 +394,7 @@ def main():
     release.add_argument("tag")
     release.add_argument("run_id", type=int)
     release.add_argument("directory", type=Path)
+    release.add_argument("--build-chain", type=Path)
     release.add_argument("--report", type=Path, required=True)
     options = parser.parse_args()
     if options.action == "initialize-art":
@@ -403,7 +404,7 @@ def main():
         options.report.write_text(json.dumps(result, indent=2), encoding="utf-8")
         print(json.dumps(result), flush=True)
     elif options.action == "publish-release":
-        assets = prepare_release(options.target, options.revision, options.tag, options.run_id, options.directory / "release")
+        assets = prepare_release(options.target, options.revision, options.tag, options.run_id, options.directory / "release", options.build_chain)
         result = publish(options.directory / "assets-checkout", "aera-recovery-assets", sorted(assets.iterdir()),
                          REPOSITORIES[options.target])
         options.report.write_text(json.dumps(result, indent=2), encoding="utf-8")

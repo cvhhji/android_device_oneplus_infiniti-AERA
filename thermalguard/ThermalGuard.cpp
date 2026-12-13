@@ -93,6 +93,13 @@ void RecoverUiBoost() {
         [](int64_t original) {
             return WriteInt("/sys/devices/system/cpu/cpufreq/policy6/scaling_min_freq", original);
         });
+    aera::RecoverExpiredUiGpuBoost(static_cast<uint64_t>(now),
+        [](int64_t* current) {
+            return ReadInt("/sys/class/kgsl/kgsl-3d0/min_pwrlevel", current);
+        },
+        [](int64_t original) {
+            return WriteInt("/sys/class/kgsl/kgsl-3d0/min_pwrlevel", original);
+        });
 }
 
 bool StartsWith(const std::string& value, const std::string& prefix) {
