@@ -296,8 +296,6 @@ def prepare_release(target, revision, tag, run_id, destination, build_chain=None
     image = f"AERA-{target}-aera-17.0-" + ("vendor_boot.img" if target == "art" else "recovery.img")
     package = f"AERA-{target}-aera-17.0-recovery.zip"
     patterns = [image, package, "SHA256SUMS", "catalog.json", "catalog-nightly.json"]
-    if target != "art":
-        patterns.append("SOURCE_COMMIT")
     if staged and (build_chain is None or not build_chain.is_file()):
         raise ValueError("A staged release requires the retained Actions BUILD_CHAIN.json")
     command = ["gh", "release", "download", tag, "--repo", repository, "--dir", str(destination)]
@@ -306,8 +304,6 @@ def prepare_release(target, revision, tag, run_id, destination, build_chain=None
     result = subprocess.run(command, capture_output=True, timeout=240)
     if result.returncode:
         raise RuntimeError("Cannot download all reviewed GitHub release assets")
-    if target != "art" and (destination / "SOURCE_COMMIT").read_text().strip() != revision:
-        raise ValueError("The release source metadata differs from the build")
     chain = json.loads(build_chain.read_text()) if staged else None
     verify_delivery_run(repository, revision, run, chain)
     checksums = dict((line.split(maxsplit=1)[1].lstrip("*"), line.split(maxsplit=1)[0])

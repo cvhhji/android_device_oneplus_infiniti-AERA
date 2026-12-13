@@ -317,7 +317,12 @@ jobs:
             fi
             target_args=(--verify-tag)
           fi
-          gh release create "$release_tag" "$release_dir"/* \
+          gh release create "$release_tag" \
+            "$release_dir/AERA-infiniti-aera-17.0-recovery.img" \
+            "$release_dir/AERA-infiniti-aera-17.0-recovery.zip" \
+            "$release_dir/SHA256SUMS" \
+            "$release_dir/catalog.json" \
+            "$release_dir/catalog-nightly.json" \
             --repo "$GITHUB_REPOSITORY" \
             "${target_args[@]}" \
             --title "AERA Recovery 17.0 for OnePlus 15 (infiniti)" \
