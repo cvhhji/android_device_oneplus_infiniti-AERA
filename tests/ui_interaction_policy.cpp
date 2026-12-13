@@ -99,6 +99,30 @@ int main() {
     Reset();
     {
         InteractionBoost boost;
+        assert(boost.InputWait(1, true) == 1);
+        boost.Boost();
+        assert(boost.InputWait(1, true) == 0);
+        assert(boost.InputWait(1, false) == 1);
+        assert(boost.InputWait(0, true) == 0);
+        assert(boost.InputWait(2, true) == 2);
+        assert(boost.InputWait(250, true) == 250);
+        assert(boost.InputWait(-1, true) == -1);
+        now_ms += 1000;
+        assert(boost.InputWait(1, true) == 1);
+        boost.Update();
+        assert(boost.InputWait(1, true) == 1);
+        assert(floor_value == "288000" && gpu_value == "25" && CPU_COUNT(&affinity) == 8);
+    }
+    Reset();
+    ceiling_value = "1152000";
+    {
+        InteractionBoost boost;
+        boost.Boost();
+        assert(boost.InputWait(1, true) == 1);
+    }
+    Reset();
+    {
+        InteractionBoost boost;
         boost.Boost();
         assert(floor_value == std::to_string(aera::kUiInteractionCpuFloor));
         assert(gpu_value == "1");

@@ -66,6 +66,12 @@ class InteractionBoost final {
         if (active_ && MonotonicMilliseconds() >= deadline_ms_) Restore();
     }
 
+    int InputWait(int requested_ms, bool gpu_frame_submitted) const {
+        if (requested_ms == 1 && gpu_frame_submitted && active_ && floor_changed_ &&
+            MonotonicMilliseconds() < deadline_ms_) return 0;
+        return requested_ms;
+    }
+
   private:
     static constexpr uint64_t kInteractionCpuFloor = aera::kUiInteractionCpuFloor;
     static constexpr char kLease[] = "/tmp/aera-ui-interaction-boost";
