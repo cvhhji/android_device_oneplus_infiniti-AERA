@@ -57,6 +57,12 @@ jobs:
             python3-cryptography python3-requests python-is-python3 rsync schedtool squashfs-tools \
             unzip xsltproc zip zlib1g-dev
 
+      - name: Verify UI CPU interaction and idle recovery
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/ui_interaction_policy.cpp -o "$RUNNER_TEMP/ui-interaction-policy"
+          "$RUNNER_TEMP/ui-interaction-policy"
+
       - name: Restore Android compiler cache
         id: ccache-restore
         uses: actions/cache/restore@v4
