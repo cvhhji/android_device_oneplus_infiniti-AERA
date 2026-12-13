@@ -44,7 +44,19 @@ class InteractionBoost final {
             active_ = true;
             next_lease_ms_ = now + 250;
         } else if (now >= next_lease_ms_) {
-            if (floor_changed_) PublishLease(deadline_ms_);
+            if (floor_changed_) {
+                std::string current, maximum;
+                if (ReadControl(kPrimeMinFrequency, &current) && ReadControl(kPrimeMaxFrequency, &maximum)) {
+                    if (aera::OwnsCpuFloor(std::strtoull(current.c_str(), nullptr, 10),
+                            std::strtoull(original_cpu_min_.c_str(), nullptr, 10),
+                            kInteractionCpuFloor, std::strtoull(maximum.c_str(), nullptr, 10)))
+                        PublishLease(deadline_ms_);
+                    else {
+                        floor_changed_ = false;
+                        unlink(kLease);
+                    }
+                }
+            }
             if (gpu_changed_) PublishGpuLease(deadline_ms_);
             next_lease_ms_ = now + 250;
         }
@@ -115,9 +127,10 @@ class InteractionBoost final {
             std::sscanf(saved.c_str(), "%d %llu %llu %llu", &owner, &original, &target, &deadline) != 4 ||
             owner <= 0 || owner == getpid() || original == 0 || original > kInteractionCpuFloor ||
             (target != kInteractionCpuFloor && target != 1497600)) return;
-        std::string current;
-        if (!ReadControl(kPrimeMinFrequency, &current)) return;
-        if (current == std::to_string(target) &&
+        std::string current, maximum;
+        if (!ReadControl(kPrimeMinFrequency, &current) || !ReadControl(kPrimeMaxFrequency, &maximum)) return;
+        if (aera::OwnsCpuFloor(std::strtoull(current.c_str(), nullptr, 10), original, target,
+                std::strtoull(maximum.c_str(), nullptr, 10)) &&
             !WriteControl(kPrimeMinFrequency, std::to_string(original))) return;
         unlink(kLease);
     }
@@ -131,9 +144,11 @@ class InteractionBoost final {
     void Restore() {
         if (!active_) return;
         if (floor_changed_) {
-            std::string current;
-            const bool read = ReadControl(kPrimeMinFrequency, &current);
-            if (read && current == std::to_string(kInteractionCpuFloor)) {
+            std::string current, maximum;
+            const bool read = ReadControl(kPrimeMinFrequency, &current) && ReadControl(kPrimeMaxFrequency, &maximum);
+            if (read && aera::OwnsCpuFloor(std::strtoull(current.c_str(), nullptr, 10),
+                    std::strtoull(original_cpu_min_.c_str(), nullptr, 10), kInteractionCpuFloor,
+                    std::strtoull(maximum.c_str(), nullptr, 10))) {
                 if (WriteControl(kPrimeMinFrequency, original_cpu_min_)) unlink(kLease);
             } else if (read) unlink(kLease);
         }

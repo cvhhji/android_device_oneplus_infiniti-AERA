@@ -9,6 +9,10 @@ namespace aera {
 constexpr uint64_t kUiInteractionCpuFloor = 3859200;
 constexpr uint64_t kUiInteractionGpuFrequency = 826000000;
 
+inline bool OwnsCpuFloor(uint64_t current, uint64_t original, uint64_t target, uint64_t ceiling) {
+    return current == target || (original < current && current < target && current == ceiling);
+}
+
 inline bool FrequencyTableContains(const std::string& table, uint64_t wanted) {
     std::istringstream stream(table);
     uint64_t frequency;

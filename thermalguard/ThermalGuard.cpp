@@ -92,6 +92,9 @@ void RecoverUiBoost() {
         },
         [](int64_t original) {
             return WriteInt("/sys/devices/system/cpu/cpufreq/policy6/scaling_min_freq", original);
+        },
+        [](int64_t* ceiling) {
+            return ReadInt("/sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq", ceiling);
         });
     aera::RecoverExpiredUiGpuBoost(static_cast<uint64_t>(now),
         [](int64_t* current) {
@@ -235,6 +238,15 @@ void ApplyState(std::vector<CpuPolicy>* policies, State state,
         }
 
         if (should_write) {
+            if (policy.path == "/sys/devices/system/cpu/cpufreq/policy6") {
+                aera::ReleaseUiBoostBeforeThermalCap(static_cast<uint64_t>(target),
+                    [](int64_t* floor) {
+                        return ReadInt("/sys/devices/system/cpu/cpufreq/policy6/scaling_min_freq", floor);
+                    },
+                    [](int64_t floor) {
+                        return WriteInt("/sys/devices/system/cpu/cpufreq/policy6/scaling_min_freq", floor);
+                    });
+            }
             if (WriteInt(policy.path + "/scaling_max_freq", target))
                 policy.last_written = target;
             else
