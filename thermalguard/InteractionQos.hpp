@@ -6,8 +6,8 @@
 
 namespace aera {
 
-constexpr uint64_t kUiInteractionCpuFloor = 3859200;
-constexpr uint64_t kUiInteractionGpuFrequency = 826000000;
+constexpr uint64_t kUiInteractionCpuFloor = 3129600;
+constexpr uint64_t kUiInteractionGpuFrequency = 578000000;
 
 inline bool OwnsCpuFloor(uint64_t current, uint64_t original, uint64_t target, uint64_t ceiling) {
     return current == target || (original < current && current < target && current == ceiling);
